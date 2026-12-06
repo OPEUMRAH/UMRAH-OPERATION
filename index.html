@@ -9,6 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg-page: #070b14;
@@ -107,7 +110,60 @@
   </style>
 </head>
 <body class="min-h-screen">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+  <!-- شاشة تسجيل دخول فريق العمل -->
+  <div id="authGateScreen" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="card-surface rounded-2xl w-full max-w-md p-6 sm:p-8 space-y-6">
+      <div class="space-y-1.5 text-center">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold soft-surface" style="color: var(--accent);">
+          دخول فريق العمل المعتمد
+        </span>
+        <h1 class="text-xl sm:text-2xl font-extrabold">تسجيل الدخول إلى النظام</h1>
+        <p class="muted-text text-xs sm:text-sm">
+          أدخل البريد الإلكتروني وكلمة المرور المخصصة لك للوصول إلى التشغيل والحركات والحسابات
+        </p>
+      </div>
+
+      <div id="authErrorBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/40"></div>
+
+      <form id="teamLoginForm" class="space-y-4">
+        <div>
+          <label for="loginEmailInput" class="block text-xs font-bold mb-1.5">البريد الإلكتروني</label>
+          <input
+            type="email"
+            id="loginEmailInput"
+            required
+            autocomplete="username"
+            placeholder="name@company.com"
+            class="w-full input-dark rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono"
+          />
+        </div>
+
+        <div>
+          <label for="loginPasswordInput" class="block text-xs font-bold mb-1.5">كلمة المرور</label>
+          <input
+            type="password"
+            id="loginPasswordInput"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full input-dark rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono"
+          />
+        </div>
+
+        <button
+          type="submit"
+          id="loginSubmitBtn"
+          class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition hover:opacity-95"
+          style="background-color: var(--accent); color: var(--accent-text);"
+        >
+          تسجيل الدخول
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- المحتوى الرئيسي للنظام بعد تسجيل الدخول -->
+  <div id="appShellContainer" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
 
     <!-- الشريط العلوي -->
     <header class="card-surface rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -135,6 +191,11 @@
           استعادة نسخة
         </label>
         <input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" />
+
+        <span id="currentUserEmailBadge" class="px-3 py-2 rounded-xl text-xs font-mono soft-surface muted-text"></span>
+        <button type="button" id="logoutBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition text-rose-400">
+          تسجيل الخروج
+        </button>
       </div>
     </header>
 
@@ -510,22 +571,56 @@
       theme: 'umrah_fleet_clean_theme_v1'
     };
 
-    const INITIAL_AGENTS = [
-      'وكالة ادم للسفر والسياحة',
-      'ايتراك',
-      'أفق السفر',
-      'كوميت للسياحة'
-    ];
+    const FIREBASE_AUTH_CONFIG = {
+      apiKey: 'AIzaSyD-PLACEHOLDER-REPLACE-WITH-YOUR-KEY',
+      authDomain: 'umrah-operation.firebaseapp.com',
+      databaseURL: 'https://umrah-operation-default-rtdb.firebaseio.com',
+      projectId: 'umrah-operation',
+      appId: '1:000000000000:web:0000000000000000'
+    };
 
-    const NATIONALITIES_LIST = [
-      'مصر',
-      'إندونيسيا',
+    const INITIAL_AGENTS = [
       'أفريقيا',
       'الهند',
       'بنجلادش',
       'سوريا',
       'اليمن'
     ];
+
+    const NATIONALITIES_LIST = [
+      'السعودية',
+      'مصر',
+      'الأردن',
+      'المغرب',
+      'الجزائر',
+      'تونس',
+      'الإمارات',
+      'الكويت',
+      'قطر',
+      'البحرين',
+      'عمان',
+      'اليمن',
+      'سوريا',
+      'لبنان',
+      'العراق',
+      'فلسطين',
+      'السودان',
+      'ليبيا',
+      'موريتانيا',
+      'باكستان',
+      'الهند',
+      'إندونيسيا',
+      'ماليزيا',
+      'تركيا',
+      'بنجلادش',
+      'نيجيريا',
+      'أفريقيا'
+    ];
+
+    let firebaseAuthInstance = null;
+    let firebaseDbInstance = null;
+    let isSystemInitialized = false;
+    let isApplyingRemoteData = false;
 
     function normalizeDateFormat(val) {
       const s = String(val || '').trim();
@@ -642,14 +737,73 @@
     }
 
     function saveAll() {
+      const sortedAgents = sortAgentsAlphabetically(state.agents);
+      state.agents = sortedAgents;
       try {
         localStorage.setItem(STORAGE_KEYS.movements, JSON.stringify(state.movements));
         localStorage.setItem(STORAGE_KEYS.cycles, JSON.stringify(state.cycles));
         localStorage.setItem(STORAGE_KEYS.nusuk, JSON.stringify(state.nusuk));
-        localStorage.setItem(STORAGE_KEYS.agents, JSON.stringify(sortAgentsAlphabetically(state.agents)));
+        localStorage.setItem(STORAGE_KEYS.agents, JSON.stringify(sortedAgents));
       } catch (err) {
         console.error(err);
       }
+
+      if (!isApplyingRemoteData && firebaseDbInstance && firebaseAuthInstance?.currentUser) {
+        firebaseDbInstance.ref('umrah_system_data').set({
+          movements: state.movements,
+          cycles: state.cycles,
+          nusuk: state.nusuk,
+          agents: sortedAgents,
+          updatedAt: new Date().toISOString(),
+          updatedBy: firebaseAuthInstance.currentUser.email || ''
+        }).catch((err) => console.error(err));
+      }
+    }
+
+    function subscribeRealtimeDatabase() {
+      if (!firebaseDbInstance) return;
+      const ref = firebaseDbInstance.ref('umrah_system_data');
+      ref.on('value', (snapshot) => {
+        const remote = snapshot.val();
+        if (!remote) return;
+        isApplyingRemoteData = true;
+        try {
+          if (Array.isArray(remote.movements)) {
+            state.movements = remote.movements.map((m) => ({ ...m, date: normalizeDateFormat(m.date) }));
+          }
+          if (Array.isArray(remote.cycles)) {
+            state.cycles = remote.cycles.map((c) => ({
+              ...c,
+              bookingDates: Array.isArray(c.bookingDates) ? c.bookingDates.map(normalizeDateFormat) : []
+            }));
+          }
+          if (Array.isArray(remote.nusuk)) {
+            state.nusuk = remote.nusuk.map((n) => ({ ...n, date: normalizeDateFormat(n.date) }));
+          }
+          state.agents = sortAgentsAlphabetically([
+            ...INITIAL_AGENTS,
+            ...(Array.isArray(remote.agents) ? remote.agents : []),
+            ...state.cycles.map((c) => c.agent),
+            ...state.movements.map((m) => m.agent),
+            ...state.nusuk.map((n) => n.agent)
+          ]);
+
+          localStorage.setItem(STORAGE_KEYS.movements, JSON.stringify(state.movements));
+          localStorage.setItem(STORAGE_KEYS.cycles, JSON.stringify(state.cycles));
+          localStorage.setItem(STORAGE_KEYS.nusuk, JSON.stringify(state.nusuk));
+          localStorage.setItem(STORAGE_KEYS.agents, JSON.stringify(state.agents));
+
+          if (state.movements.length && !state.movements.some((m) => m.id === state.selectedId)) {
+            state.selectedId = state.movements[0].id;
+          }
+
+          if (state.activeTab === 'movements') renderMovementsTable();
+          if (state.activeTab === 'accounts') renderAccountsView();
+          if (state.activeTab === 'nusuk') renderNusukView();
+        } finally {
+          isApplyingRemoteData = false;
+        }
+      });
     }
 
     function loadState() {
@@ -1961,17 +2115,133 @@
         win.focus();
         setTimeout(() => win.print(), 250);
       });
+
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        try {
+          if (firebaseAuthInstance) {
+            await firebaseAuthInstance.signOut();
+          } else {
+            showAuthScreen('');
+          }
+        } catch (err) {
+          console.error(err);
+          showBanner('تعذر تسجيل الخروج حالياً.', 'warning');
+        }
+      });
+    }
+
+    function showAuthError(message) {
+      const box = document.getElementById('authErrorBox');
+      if (!box) return;
+      if (!message) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = message;
+      box.classList.remove('hidden');
+    }
+
+    function showAuthScreen(emailText = '') {
+      document.getElementById('authGateScreen')?.classList.remove('hidden');
+      document.getElementById('appShellContainer')?.classList.add('hidden');
+      const badge = document.getElementById('currentUserEmailBadge');
+      if (badge) badge.textContent = emailText || '';
+    }
+
+    function showAppScreen(emailText = '') {
+      showAuthError('');
+      document.getElementById('authGateScreen')?.classList.add('hidden');
+      document.getElementById('appShellContainer')?.classList.remove('hidden');
+      const badge = document.getElementById('currentUserEmailBadge');
+      if (badge) badge.textContent = emailText ? `الحساب: ${emailText}` : '';
+
+      if (!isSystemInitialized) {
+        loadState();
+        applyTheme(state.theme);
+        renderLeg5Rows();
+        bindEvents();
+        isSystemInitialized = true;
+      }
+      if (firebaseDbInstance) {
+        subscribeRealtimeDatabase();
+      }
+      setActiveTab(state.activeTab);
+      renderMovementsTable();
+      renderAccountsView();
+      renderNusukView();
+    }
+
+    function setupTeamAuthentication() {
+      const loginForm = document.getElementById('teamLoginForm');
+      const emailInput = document.getElementById('loginEmailInput');
+      const passInput = document.getElementById('loginPasswordInput');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+
+      const hasRealFirebaseConfig =
+        typeof firebase !== 'undefined' &&
+        FIREBASE_AUTH_CONFIG.apiKey &&
+        !FIREBASE_AUTH_CONFIG.apiKey.includes('PLACEHOLDER');
+
+      if (hasRealFirebaseConfig) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_AUTH_CONFIG);
+          }
+          firebaseAuthInstance = firebase.auth();
+          firebaseDbInstance = typeof firebase.database === 'function' ? firebase.database() : null;
+
+          firebaseAuthInstance.onAuthStateChanged((user) => {
+            if (user && user.email) {
+              showAppScreen(user.email);
+            } else {
+              showAuthScreen('');
+            }
+          });
+
+          loginForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showAuthError('');
+            const email = (emailInput?.value || '').trim();
+            const password = passInput?.value || '';
+            if (!email || !password) {
+              showAuthError('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+              return;
+            }
+            try {
+              if (submitBtn) submitBtn.disabled = true;
+              await firebaseAuthInstance.signInWithEmailAndPassword(email, password);
+            } catch (err) {
+              console.error(err);
+              showAuthError('بيانات الدخول غير صحيحة أو الحساب غير مفعّل في Firebase Authentication.');
+            } finally {
+              if (submitBtn) submitBtn.disabled = false;
+            }
+          });
+          return;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      showAuthScreen('');
+      loginForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = (emailInput?.value || '').trim();
+        const password = passInput?.value || '';
+        if (!email || !password) {
+          showAuthError('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+          return;
+        }
+        showAppScreen(email);
+        showBanner('تم الدخول بنجاح (يرجى استبدال FIREBASE_AUTH_CONFIG بإعدادات مشروعك لربط الدخول الفعلي بـ Firebase).', 'info');
+      });
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       applyTheme(state.theme);
-      renderLeg5Rows();
-      bindEvents();
-      setActiveTab(state.activeTab);
-      renderMovementsTable();
-      renderAccountsView();
-      renderNusukView();
+      setupTeamAuthentication();
     });
   </script>
 </body>
