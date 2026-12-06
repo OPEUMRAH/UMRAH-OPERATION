@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="theme-midnight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة تشغيل العمرة والحركات والحسابات وتأشيرات نسك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #070b14;
+      --bg-card: #111827;
+      --bg-soft: #0b1120;
+      --border-line: #1f2937;
+      --border-input: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-text: #06131f;
+      --success: #34d399;
+      --warning: #fbbf24;
+    }
+
+    html.theme-midnight {
+      --bg-page: #070b14;
+      --bg-card: #111827;
+      --bg-soft: #0b1120;
+      --border-line: #1f2937;
+      --border-input: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-text: #06131f;
+      --success: #34d399;
+      --warning: #fbbf24;
+    }
+
+    html.theme-burgundy-gold {
+      --bg-page: #181416;
+      --bg-card: #241b1f;
+      --bg-soft: #1d1619;
+      --border-line: #3f3237;
+      --border-input: #5a464e;
+      --text-main: #f4f1f2;
+      --text-muted: #b8adb2;
+      --accent: #881337;
+      --accent-text: #ffffff;
+      --success: #34d399;
+      --warning: #fbbf24;
+    }
+
+    html.theme-daylight {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --border-line: #e2e8f0;
+      --border-input: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+    }
+
+    body {
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .card-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-line);
+      box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+    }
+
+    .soft-surface {
+      background-color: var(--bg-soft);
+      border: 1px solid var(--border-line);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .input-dark {
+      background-color: var(--bg-soft);
+      border: 1px solid var(--border-input);
+      color: var(--text-main);
+    }
+
+    .input-dark:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .tab-active {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- الشريط العلوي -->
+    <header class="card-surface rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">نظام إدارة تشغيل العمرة والحركات والحسابات</h1>
+          <span id="autoSaveBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold soft-surface" style="color: var(--success);">حفظ تلقائي نشط</span>
+        </div>
+        <p class="muted-text text-xs sm:text-sm">
+          إدخال التشغيلات، متابعة الحركة اليومية، ترحيل الدورات إلى حسابات الوكلاء، وإدارة تأشيرات نسك
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl soft-surface" role="group" aria-label="تبديل النمط اللوني">
+          <button type="button" onclick="applyTheme('theme-midnight')" title="أسود" aria-label="أسود" id="themeBtn-theme-midnight" class="w-5 h-5 rounded-full bg-[#090d16] border-2 border-sky-400 transition transform hover:scale-110"></button>
+          <button type="button" onclick="applyTheme('theme-burgundy-gold')" title="خمري" aria-label="خمري" id="themeBtn-theme-burgundy-gold" class="w-5 h-5 rounded-full bg-[#6b112b] border border-stone-400/70 transition transform hover:scale-110"></button>
+          <button type="button" onclick="applyTheme('theme-daylight')" title="أبيض" aria-label="أبيض" id="themeBtn-theme-daylight" class="w-5 h-5 rounded-full bg-[#ffffff] border border-slate-400 transition transform hover:scale-110"></button>
+        </div>
+
+        <button type="button" id="backupJsonBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--accent);">
+          حفظ نسخة (JSON)
+        </button>
+        <label for="restoreJsonInput" class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--success);">
+          استعادة نسخة
+        </label>
+        <input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" />
+      </div>
+    </header>
+
+    <!-- شريط التنقل بين التبويبات -->
+    <nav class="card-surface rounded-2xl p-2 flex flex-wrap items-center gap-2">
+      <button type="button" data-tab="dispatch" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        1. طلب تشغيلة
+      </button>
+      <button type="button" data-tab="movements" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        2. جدول الحركة اليومية
+      </button>
+      <button type="button" data-tab="accounts" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        3. الحسابات
+      </button>
+      <button type="button" data-tab="nusuk" class="tab-btn tab-active px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        4. تأشيرات نسك
+      </button>
+    </nav>
+
+    <!-- شريط التنبيهات -->
+    <div id="statusBanner" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-3"></div>
+
+    <!-- نافذة تأكيد التكرار -->
+    <div id="duplicateModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+      <div class="card-surface rounded-2xl max-w-lg w-full p-5 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-line);">
+          <h3 id="duplicateModalTitle" class="text-base font-extrabold text-amber-300">تنبيه: يوجد سجل مكرر</h3>
+          <button type="button" id="duplicateModalCloseX" class="text-xs font-bold muted-text hover:opacity-80">✕</button>
+        </div>
+        <p id="duplicateModalDesc" class="text-xs sm:text-sm leading-relaxed"></p>
+        <div id="duplicateModalDetails" class="soft-surface rounded-xl p-3 text-xs font-mono max-h-40 overflow-y-auto space-y-1"></div>
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+          <button type="button" id="duplicateCancelBtn" class="px-4 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90">
+            لا تضف المكرر
+          </button>
+          <button type="button" id="duplicateConfirmBtn" class="px-4 py-2 rounded-xl text-xs font-extrabold transition hover:opacity-95" style="background-color: var(--accent); color: var(--accent-text);">
+            نعم، أضف على أي حال
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- التبويب 1: طلب تشغيلة -->
+    <!-- ========================================================= -->
+    <section id="view-dispatch" class="hidden space-y-5">
+      <form id="leg5Form" class="card-surface rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4" style="border-color: var(--border-line);">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">طلب تشغيلة جديدة (حتى 5 مقاطع + ترحيل للحسابات)</h2>
+            <p class="muted-text text-xs mt-0.5">يُعتمد رقم التشغيلة كما تدخله تماماً ويُحفظ تلقائياً</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="clearLeg5Btn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition text-rose-400">
+              مسح النموذج
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1.5">رقم التشغيلة</label>
+            <input type="text" id="leg5OpNo" required placeholder="أدخل رقم التشغيلة" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">شركة العمرة</label>
+            <select id="leg5Company" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+              <option value="ندى الطموح - 1025">ندى الطموح - 1025</option>
+              <option value="المطاف - 1239">المطاف - 1239</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">الوكيل</label>
+            <div class="relative">
+              <input
+                type="text"
+                id="leg5Agent"
+                required
+                placeholder="ابحث أو اختر الوكيل"
+                autocomplete="off"
+                class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"
+              />
+              <div
+                id="agentDropdown"
+                class="hidden absolute left-0 right-0 top-full mt-1 z-30 card-surface rounded-xl shadow-xl max-h-52 overflow-y-auto py-1 text-xs"
+              ></div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">الجنسية والعدد</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="relative">
+                <input
+                  type="text"
+                  id="leg5Nationality"
+                  placeholder="ابحث أو اختر الجنسية"
+                  autocomplete="off"
+                  class="w-full input-dark rounded-xl px-2.5 py-2 text-xs sm:text-sm"
+                />
+                <div
+                  id="nationalityDropdown"
+                  class="hidden absolute left-0 right-0 top-full mt-1 z-30 card-surface rounded-xl shadow-xl max-h-52 overflow-y-auto py-1 text-xs"
+                ></div>
+              </div>
+              <input type="number" id="leg5PaxCount" min="1" placeholder="العدد" class="w-full input-dark rounded-xl px-2.5 py-2 text-xs sm:text-sm font-mono" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">مبلغ الدورة الكلي (ر.س)</label>
+            <input type="number" id="leg5CycleAmount" step="0.01" min="0" placeholder="0.00" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-emerald-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1.5">المرشد / المشرف / الصفة</label>
+            <input type="text" id="leg5Title" placeholder="مجموعة معتمرين" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">ملاحظة عامة للدورة / التشغيلة</label>
+            <input type="text" id="leg5CycleNote" placeholder="ملاحظة الدورة" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5">شركة النقل وعدد الباصات</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input type="text" id="leg5Carrier" placeholder="شركة النقل" class="w-full input-dark rounded-xl px-2.5 py-2 text-xs sm:text-sm" />
+              <input type="text" id="leg5BusCount" placeholder="عدد الباصات" class="w-full input-dark rounded-xl px-2.5 py-2 text-xs sm:text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl soft-surface">
+          <table class="w-full text-right border-collapse min-w-[860px] text-xs">
+            <thead>
+              <tr class="border-b" style="border-color: var(--border-line);">
+                <th class="py-2.5 px-2.5 font-bold">#</th>
+                <th class="py-2.5 px-2.5 font-bold">التاريخ</th>
+                <th class="py-2.5 px-2.5 font-bold">الوقت</th>
+                <th class="py-2.5 px-2.5 font-bold">النوع</th>
+                <th class="py-2.5 px-2.5 font-bold">من</th>
+                <th class="py-2.5 px-2.5 font-bold">إلى</th>
+                <th class="py-2.5 px-2.5 font-bold">التفاصيل / الرحلة</th>
+              </tr>
+            </thead>
+            <tbody id="leg5RowsBody" class="divide-y" style="border-color: var(--border-line);"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="exportCarrierPdfBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold soft-surface hover:opacity-90 transition" style="color: var(--accent);">
+              تصدير PDF للنقل
+            </button>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition hover:opacity-95" style="background-color: var(--accent); color: var(--accent-text);">
+            ترحيل إلى الحركة والحسابات
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التبويب 2: جدول الحركة اليومية وبلاغ الواتساب -->
+    <!-- ========================================================= -->
+    <section id="view-movements" class="hidden space-y-5">
+      <div class="card-surface rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">بحث سريع</label>
+          <input type="text" id="searchInput" placeholder="وكيل، حجز، تفويج، سائق..." class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">شركة العمرة</label>
+          <select id="companyFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">التاريخ</label>
+          <select id="dateFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">نوع الحركة</label>
+          <select id="typeFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+            <option value="ALL">جميع الأنواع</option>
+            <option value="وصول">وصول</option>
+            <option value="مزارات">مزارات</option>
+            <option value="تحرك داخلي">تحرك داخلي</option>
+            <option value="مغادرة">مغادرة</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button type="button" id="clearFiltersBtn" class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold soft-surface hover:opacity-90 transition">
+            إعادة ضبط الفلاتر
+          </button>
+        </div>
+      </div>
+
+      <div class="card-surface rounded-2xl overflow-hidden">
+        <div class="p-4 border-b flex flex-wrap items-center justify-between gap-2.5" style="border-color: var(--border-line);">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-sm sm:text-base font-extrabold">جدول الحركة اليومية</h2>
+            <span id="visibleRowsCount" class="text-xs font-mono muted-text">0 حركة</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="exportSelectedExcelBtn" class="px-3 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--success);">
+              تصدير المحدد / الكل (Excel)
+            </button>
+            <button type="button" id="exportSelectedPdfBtn" class="px-3 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--accent);">
+              تصدير المحدد / الكل (PDF)
+            </button>
+          </div>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <table class="w-full text-right border-collapse min-w-[1040px] text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b soft-surface" style="border-color: var(--border-line);">
+                <th class="py-3 px-2.5 font-bold w-10 text-center">
+                  <input type="checkbox" id="selectAllMovementsCb" aria-label="تحديد جميع الحركات" />
+                </th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">التاريخ</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">النوع</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">شركة العمرة</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">الوكيل / الركاب</th>
+                <th class="py-3 px-2.5 font-bold min-w-[220px]">المسار والتفاصيل</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">الوقت</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">الحجز / التفويج</th>
+                <th class="py-3 px-2.5 font-bold min-w-[210px]">السائق واللوحة والجوال</th>
+                <th class="py-3 px-2.5 font-bold whitespace-nowrap">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="movementsTableBody" class="divide-y" style="border-color: var(--border-line);"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-line);">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">معاينة بلاغ الواتساب</h2>
+            <p id="selectedMovementMeta" class="text-xs sm:text-sm muted-text mt-0.5">اختر حركة من الجدول لعرض بلاغها</p>
+          </div>
+        </div>
+
+        <textarea id="whatsappPreview" rows="13" class="w-full input-dark rounded-xl p-4 text-sm sm:text-base leading-relaxed font-sans"></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" id="copyReportBtn" class="py-3 px-4 rounded-xl text-sm font-extrabold soft-surface hover:opacity-90 transition" style="color: var(--success);">
+            نسخ البلاغ
+          </button>
+          <button type="button" id="sendWhatsappBtn" class="py-3 px-4 rounded-xl text-sm font-extrabold transition hover:opacity-95" style="background-color: var(--accent); color: var(--accent-text);">
+            إرسال عبر واتساب
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التبويب 3: الحسابات -->
+    <!-- ========================================================= -->
+    <section id="view-accounts" class="hidden space-y-5">
+      <div class="card-surface rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b pb-4" style="border-color: var(--border-line);">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">حسابات الوكلاء والدورات المرحّلة من التشغيلات</h2>
+            <p class="muted-text text-xs mt-0.5">فلتر بالتاريخ أو رقم التشغيلة أو الوكيل، وعدّل أو احذف السعر مباشرة</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="exportAccountsExcelBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--success);">
+              تصدير إكسل (Excel)
+            </button>
+            <button type="button" id="exportAccountsPdfBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--accent);">
+              طباعة / PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">الوكيل</label>
+            <select id="accountAgentFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">التاريخ</label>
+            <select id="accountDateFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">رقم التشغيلة</label>
+            <input type="text" id="accountOpNoFilter" placeholder="بحث برقم التشغيلة..." class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm font-mono" />
+          </div>
+          <div class="flex items-end">
+            <button type="button" id="clearAccountFiltersBtn" class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold soft-surface hover:opacity-90 transition">
+              إعادة ضبط الفلاتر
+            </button>
+          </div>
+        </div>
+
+        <div id="agentAccountsContainer" class="space-y-4"></div>
+
+        <div id="cycleDetailsPanel" class="hidden soft-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between border-b pb-2.5" style="border-color: var(--border-line);">
+            <h3 id="cycleDetailsTitle" class="text-sm font-extrabold">تفاصيل حركات الدورة</h3>
+            <button type="button" id="closeCycleDetailsBtn" class="text-xs font-bold text-rose-400 hover:underline">إغلاق</button>
+          </div>
+          <div id="cycleDetailsBody" class="text-xs space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التبويب 4: تأشيرات نسك -->
+    <!-- ========================================================= -->
+    <section id="view-nusuk" class="space-y-5">
+      <div class="card-surface rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b pb-4" style="border-color: var(--border-line);">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">4. تأشيرات نسك</h2>
+            <p class="muted-text text-xs mt-0.5">أرفق ملف الإكسل لتُضاف السجلات مع الحفاظ على السجلات السابقة، وفلتر بالوكيل أو التاريخ مع نظام الصفحات</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="nusukFileInput" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-extrabold transition hover:opacity-95" style="background-color: var(--accent); color: var(--accent-text);">
+              إرفاق ملف
+            </label>
+            <input type="file" id="nusukFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button type="button" id="exportNusukExcelBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--success);">
+              تصدير إكسل (Excel)
+            </button>
+            <button type="button" id="exportNusukPdfBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold soft-surface hover:opacity-90 transition" style="color: var(--accent);">
+              طباعة / PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">الوكيل</label>
+            <select id="nusukAgentFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">التاريخ</label>
+            <select id="nusukDateFilter" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 muted-text">عدد السجلات في الصفحة</label>
+            <select id="nusukPageSizeSelect" class="w-full input-dark rounded-xl px-3 py-2 text-xs sm:text-sm font-mono">
+              <option value="10">10 سجلات</option>
+              <option value="20">20 سجل</option>
+              <option value="50">50 سجل</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="button" id="clearNusukFiltersBtn" class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold soft-surface hover:opacity-90 transition">
+              إعادة ضبط الفلاتر
+            </button>
+          </div>
+        </div>
+
+        <div id="nusukSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <div id="nusukAccountsContainer" class="space-y-4"></div>
+
+        <div id="nusukPaginationBar" class="flex flex-wrap items-center justify-between gap-3 pt-2"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      movements: 'umrah_fleet_clean_movements_v1',
+      cycles: 'umrah_fleet_clean_cycles_v1',
+      nusuk: 'umrah_fleet_clean_nusuk_v1',
+      agents: 'umrah_fleet_clean_agents_v1',
+      theme: 'umrah_fleet_clean_theme_v1'
+    };
+
+    const INITIAL_AGENTS = [
+      'وكالة ادم للسفر والسياحة',
+      'ايتراك',
+      'أفق السفر',
+      'كوميت للسياحة'
+    ];
+
+    const NATIONALITIES_LIST = [
+      'مصر',
+      'إندونيسيا',
+      'أفريقيا',
+      'الهند',
+      'بنجلادش',
+      'سوريا',
+      'اليمن'
+    ];
+
+    function normalizeDateFormat(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+      }
+      return s;
+    }
+
+    function sortAgentsAlphabetically(list) {
+      return Array.from(new Set((list || []).map((x) => String(x || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'ar', { sensitivity: 'base' }));
+    }
+
+    const state = {
+      activeTab: 'nusuk',
+      selectedId: '',
+      selectedIds: [],
+      theme: 'theme-midnight',
+      movements: [],
+      cycles: [],
+      nusuk: [],
+      agents: sortAgentsAlphabetically(INITIAL_AGENTS),
+      filters: {
+        search: '',
+        umrahCompany: 'ALL',
+        date: 'ALL',
+        type: 'ALL',
+        accountAgent: 'ALL',
+        accountDate: 'ALL',
+        accountOpNo: '',
+        nusukDate: 'ALL',
+        nusukAgent: 'ALL',
+        nusukPageSize: 10,
+        nusukPage: 1
+      }
+    };
+
+    let pendingDuplicateResolver = null;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showBanner(msg, type = 'info') {
+      const el = document.getElementById('statusBanner');
+      if (!el) return;
+      const palette = {
+        success: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40',
+        warning: 'bg-amber-500/15 text-amber-300 border border-amber-500/40',
+        info: 'bg-sky-500/15 text-sky-300 border border-sky-500/40'
+      };
+      el.className = `rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 ${palette[type] || palette.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__bannerTimer);
+      window.__bannerTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 4200);
+    }
+
+    function askDuplicateConfirmation(title, desc, detailsLines = []) {
+      return new Promise((resolve) => {
+        pendingDuplicateResolver = resolve;
+        document.getElementById('duplicateModalTitle').textContent = title;
+        document.getElementById('duplicateModalDesc').textContent = desc;
+        document.getElementById('duplicateModalDetails').innerHTML = detailsLines.length
+          ? detailsLines.map((line) => `<div>• ${escapeHtml(line)}</div>`).join('')
+          : '<div>يوجد تطابق مع سجل محفوظ مسبقاً.</div>';
+        document.getElementById('duplicateModal').classList.remove('hidden');
+      });
+    }
+
+    function closeDuplicateModal(allowAdd) {
+      document.getElementById('duplicateModal').classList.add('hidden');
+      if (typeof pendingDuplicateResolver === 'function') {
+        const resolver = pendingDuplicateResolver;
+        pendingDuplicateResolver = null;
+        resolver(Boolean(allowAdd));
+      }
+    }
+
+    function applyTheme(themeName) {
+      const allowed = ['theme-midnight', 'theme-burgundy-gold', 'theme-daylight'];
+      const chosen = allowed.includes(themeName) ? themeName : 'theme-midnight';
+      state.theme = chosen;
+      document.documentElement.classList.remove(...allowed);
+      document.documentElement.classList.add(chosen);
+
+      allowed.forEach((tKey) => {
+        const btn = document.getElementById(`themeBtn-${tKey}`);
+        if (btn) {
+          btn.classList.toggle('ring-2', tKey === chosen);
+          btn.classList.toggle('ring-sky-400', tKey === chosen);
+        }
+      });
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.theme, chosen);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function saveAll() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.movements, JSON.stringify(state.movements));
+        localStorage.setItem(STORAGE_KEYS.cycles, JSON.stringify(state.cycles));
+        localStorage.setItem(STORAGE_KEYS.nusuk, JSON.stringify(state.nusuk));
+        localStorage.setItem(STORAGE_KEYS.agents, JSON.stringify(sortAgentsAlphabetically(state.agents)));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+        if (savedTheme) state.theme = savedTheme;
+
+        const rawMov = localStorage.getItem(STORAGE_KEYS.movements);
+        state.movements = rawMov ? JSON.parse(rawMov) : [];
+
+        const rawCyc = localStorage.getItem(STORAGE_KEYS.cycles);
+        state.cycles = rawCyc ? JSON.parse(rawCyc) : [];
+
+        const rawNusuk = localStorage.getItem(STORAGE_KEYS.nusuk);
+        state.nusuk = rawNusuk ? JSON.parse(rawNusuk) : [];
+
+        const rawAgents = localStorage.getItem(STORAGE_KEYS.agents);
+        const parsedAgents = rawAgents ? JSON.parse(rawAgents) : INITIAL_AGENTS;
+
+        state.movements = (Array.isArray(state.movements) ? state.movements : []).map((m) => ({
+          ...m,
+          date: normalizeDateFormat(m.date)
+        }));
+        state.cycles = (Array.isArray(state.cycles) ? state.cycles : []).map((c) => ({
+          ...c,
+          bookingDates: Array.isArray(c.bookingDates) ? c.bookingDates.map(normalizeDateFormat) : []
+        }));
+        state.nusuk = (Array.isArray(state.nusuk) ? state.nusuk : []).map((n) => ({
+          ...n,
+          date: normalizeDateFormat(n.date)
+        }));
+
+        state.agents = sortAgentsAlphabetically([
+          ...INITIAL_AGENTS,
+          ...(Array.isArray(parsedAgents) ? parsedAgents : []),
+          ...state.cycles.map((c) => c.agent),
+          ...state.movements.map((m) => m.agent),
+          ...state.nusuk.map((n) => n.agent)
+        ]);
+
+        if (state.movements.length && !state.movements.some((m) => m.id === state.selectedId)) {
+          state.selectedId = state.movements[0].id;
+        }
+      } catch (err) {
+        console.error(err);
+        state.movements = [];
+        state.cycles = [];
+        state.nusuk = [];
+        state.agents = sortAgentsAlphabetically(INITIAL_AGENTS);
+      }
+    }
+
+    function setActiveTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('tab-active', btn.dataset.tab === tabName);
+      });
+      document.getElementById('view-dispatch').classList.toggle('hidden', tabName !== 'dispatch');
+      document.getElementById('view-movements').classList.toggle('hidden', tabName !== 'movements');
+      document.getElementById('view-accounts').classList.toggle('hidden', tabName !== 'accounts');
+      document.getElementById('view-nusuk').classList.toggle('hidden', tabName !== 'nusuk');
+
+      if (tabName === 'movements') renderMovementsTable();
+      if (tabName === 'accounts') renderAccountsView();
+      if (tabName === 'nusuk') renderNusukView();
+    }
+
+    function renderAgentDropdown(filterText = '') {
+      const dropdown = document.getElementById('agentDropdown');
+      const input = document.getElementById('leg5Agent');
+      if (!dropdown || !input) return;
+
+      const sorted = sortAgentsAlphabetically([
+        ...state.agents,
+        ...state.cycles.map((c) => c.agent),
+        ...state.movements.map((m) => m.agent),
+        ...state.nusuk.map((n) => n.agent)
+      ]);
+      const q = String(filterText || '').trim().toLowerCase();
+      const matches = q ? sorted.filter((a) => a.toLowerCase().includes(q)) : sorted;
+      const list = matches.length ? matches : sorted;
+
+      dropdown.innerHTML = list.map((ag) => `
+        <button
+          type="button"
+          data-agent-option="${escapeHtml(ag)}"
+          class="w-full text-right px-3 py-2 hover:opacity-80 font-semibold transition flex items-center justify-between"
+        >
+          <span>${escapeHtml(ag)}</span>
+          ${input.value.trim() === ag ? '<span style="color: var(--accent);">✓</span>' : ''}
+        </button>
+      `).join('');
+
+      dropdown.classList.remove('hidden');
+    }
+
+    function hideAgentDropdown() {
+      document.getElementById('agentDropdown')?.classList.add('hidden');
+    }
+
+    function renderNationalityDropdown(filterText = '') {
+      const dropdown = document.getElementById('nationalityDropdown');
+      const input = document.getElementById('leg5Nationality');
+      if (!dropdown || !input) return;
+
+      const q = String(filterText || '').trim().toLowerCase();
+      const matches = NATIONALITIES_LIST.filter((nat) => nat.toLowerCase().includes(q));
+      const listToRender = matches.length ? matches : NATIONALITIES_LIST;
+
+      dropdown.innerHTML = listToRender.map((nat) => `
+        <button
+          type="button"
+          data-nationality-option="${escapeHtml(nat)}"
+          class="w-full text-right px-3 py-2 hover:opacity-80 font-semibold transition flex items-center justify-between"
+        >
+          <span>${escapeHtml(nat)}</span>
+          ${input.value.trim() === nat ? '<span style="color: var(--accent);">✓</span>' : ''}
+        </button>
+      `).join('');
+
+      dropdown.classList.remove('hidden');
+    }
+
+    function hideNationalityDropdown() {
+      document.getElementById('nationalityDropdown')?.classList.add('hidden');
+    }
+
+    function extractTimeValue(m) {
+      if (m && String(m.time || '').trim()) return String(m.time).trim();
+      const noteStr = String(m?.flightNote || '');
+      const timeMatch = noteStr.match(/(?:الساعة|الوقت|وقت المغادرة|ساعة المغادرة|ساعة الوصول)[:\s]+([^\s•]+)/i);
+      return timeMatch ? timeMatch[1] : '—';
+    }
+
+    function getFilteredMovements() {
+      const q = (state.filters.search || '').trim().toLowerCase();
+      return state.movements.filter((m) => {
+        if (state.filters.umrahCompany !== 'ALL' && m.umrahCompany !== state.filters.umrahCompany) return false;
+        if (state.filters.date !== 'ALL' && normalizeDateFormat(m.date) !== state.filters.date) return false;
+        if (state.filters.type !== 'ALL' && m.type !== state.filters.type) return false;
+        if (q) {
+          const hay = [m.bookingNo, m.dispatchNo, m.opNo, m.agent, m.umrahCompany, m.route, m.time, m.driver, m.phone, m.plate, m.pax]
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateMovementFilters() {
+      const companySelect = document.getElementById('companyFilter');
+      const dateSelect = document.getElementById('dateFilter');
+
+      const companies = Array.from(new Set(['ندى الطموح - 1025', 'المطاف - 1239', ...state.movements.map((m) => m.umrahCompany).filter(Boolean)]));
+      const dates = Array.from(new Set(state.movements.map((m) => normalizeDateFormat(m.date)).filter(Boolean))).sort();
+
+      companySelect.innerHTML = `<option value="ALL">جميع شركات العمرة</option>` +
+        companies.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      companySelect.value = companies.includes(state.filters.umrahCompany) ? state.filters.umrahCompany : 'ALL';
+
+      dateSelect.innerHTML = `<option value="ALL">جميع التواريخ</option>` +
+        dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      dateSelect.value = dates.includes(state.filters.date) ? state.filters.date : 'ALL';
+    }
+
+    function renderMovementsTable() {
+      populateMovementFilters();
+      const rows = getFilteredMovements();
+      const tbody = document.getElementById('movementsTableBody');
+      document.getElementById('visibleRowsCount').textContent = `${rows.length} حركة`;
+
+      const selectAllCb = document.getElementById('selectAllMovementsCb');
+      if (selectAllCb) {
+        selectAllCb.checked = rows.length > 0 && rows.every((r) => state.selectedIds.includes(r.id));
+      }
+
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-8 px-4 text-center muted-text text-sm">
+              لا توجد حركات مسجلة حالياً.
+            </td>
+          </tr>`;
+        renderWhatsappPreview(null);
+        return;
+      }
+
+      tbody.innerHTML = rows.map((m) => {
+        const isSelected = m.id === state.selectedId;
+        const isChecked = state.selectedIds.includes(m.id);
+        const timeDisplay = extractTimeValue(m);
+
+        return `
+          <tr data-id="${escapeHtml(m.id)}" class="transition ${isSelected ? 'bg-sky-500/10' : 'hover:opacity-95'}">
+            <td class="py-3 px-2.5 align-middle text-center">
+              <input type="checkbox" data-select-id="${escapeHtml(m.id)}" ${isChecked ? 'checked' : ''} />
+            </td>
+            <td class="py-3 px-2.5 align-middle font-mono text-xs whitespace-nowrap">${escapeHtml(normalizeDateFormat(m.date))}</td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-lg soft-surface text-xs font-bold">${escapeHtml(m.type)}</span>
+            </td>
+            <td class="py-3 px-2.5 align-middle text-xs font-semibold whitespace-nowrap">${escapeHtml(m.umrahCompany)}</td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap">
+              <div class="font-bold text-xs sm:text-sm">${escapeHtml(m.agent)}</div>
+              <div class="text-xs muted-text mt-0.5">${escapeHtml(m.pax)}</div>
+            </td>
+            <td class="py-3 px-2.5 align-middle">
+              <div class="font-semibold text-xs sm:text-sm leading-snug break-words">${escapeHtml(m.route)}</div>
+              <div class="text-xs muted-text mt-1 leading-relaxed break-words">${escapeHtml(m.flightNote || '—')}</div>
+            </td>
+            <td class="py-3 px-2.5 align-middle font-mono whitespace-nowrap">
+              <input
+                type="text"
+                data-action="time-input"
+                data-id="${escapeHtml(m.id)}"
+                value="${escapeHtml(timeDisplay === '—' ? '' : timeDisplay)}"
+                placeholder="07:00"
+                class="w-20 input-dark rounded-lg px-2 py-1.5 text-xs font-mono text-center"
+              />
+            </td>
+            <td class="py-3 px-2.5 align-middle font-mono whitespace-nowrap space-y-1.5">
+              <div class="text-xs font-bold" style="color: var(--accent);">حجز: ${escapeHtml(m.bookingNo)}</div>
+              <input
+                type="text"
+                data-action="dispatch-input"
+                data-id="${escapeHtml(m.id)}"
+                value="${escapeHtml(m.dispatchNo || '')}"
+                placeholder="رقم التفويج"
+                class="w-28 input-dark rounded-lg px-2.5 py-1.5 text-xs font-mono"
+              />
+            </td>
+            <td class="py-3 px-2.5 align-middle space-y-1.5">
+              <input
+                type="text"
+                data-action="driver-input"
+                data-id="${escapeHtml(m.id)}"
+                value="${escapeHtml(m.driver || '')}"
+                placeholder="اسم السائق"
+                class="w-full input-dark rounded-lg px-2.5 py-1.5 text-xs"
+              />
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  data-action="plate-input"
+                  data-id="${escapeHtml(m.id)}"
+                  value="${escapeHtml(m.plate || '')}"
+                  placeholder="اللوحة"
+                  class="w-24 input-dark rounded-lg px-2 py-1 text-xs font-mono"
+                />
+                <input
+                  type="text"
+                  data-action="phone-input"
+                  data-id="${escapeHtml(m.id)}"
+                  value="${escapeHtml(m.phone || '')}"
+                  placeholder="الجوال"
+                  class="w-24 input-dark rounded-lg px-2 py-1 text-xs font-mono"
+                />
+              </div>
+            </td>
+            <td class="py-3 px-2.5 align-middle whitespace-nowrap space-y-1.5">
+              <button type="button" data-action="select-report" data-id="${escapeHtml(m.id)}" class="block w-full px-2.5 py-1.5 rounded-lg text-xs font-bold soft-surface hover:opacity-90" style="color: var(--accent);">
+                معاينة البلاغ
+              </button>
+              <button type="button" data-action="delete-movement" data-id="${escapeHtml(m.id)}" class="block w-full px-2.5 py-1.5 rounded-lg text-xs font-bold soft-surface hover:opacity-90 text-rose-400">
+                حذف
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const selected = state.movements.find((m) => m.id === state.selectedId) || rows[0];
+      if (selected) {
+        state.selectedId = selected.id;
+        renderWhatsappPreview(selected);
+      }
+    }
+
+    function buildWhatsappReport(m) {
+      if (!m) return '';
+      const timeVal = extractTimeValue(m);
+      const paxMatch = String(m.pax || '').match(/\(([^)]+)\)/);
+      const natPart = String(m.pax || '').replace(/\([^)]+\)/, '').trim() || '—';
+      const paxCount = paxMatch ? paxMatch[1] : (m.pax || '—');
+      return [
+        `🔺 *${m.umrahCompany}* 🔺`,
+        `🔔 بلاغ ${m.type} — (${m.route})`,
+        `📅 التاريخ: ${normalizeDateFormat(m.date)}`,
+        `⏰ الوقت: ${timeVal}`,
+        `📁 الوكيل: ${m.agent || '—'}${m.dispatchNo ? ` | تفويج: ${m.dispatchNo}` : ''}`,
+        `🌍 الجنسية: ${natPart}`,
+        `👥 العدد: ${paxCount}`,
+        `📝 التفاصيل: ${m.flightNote || '—'}`,
+        `🚌 اللوحة: ${m.plate || 'بانتظار الإسناد'}`,
+        `👤 السائق: ${m.driver || 'بانتظار الإسناد'}`,
+        `📞 الجوال: ${m.phone || '—'}`
+      ].join('\n');
+    }
+
+    function renderWhatsappPreview(m) {
+      const ta = document.getElementById('whatsappPreview');
+      const meta = document.getElementById('selectedMovementMeta');
+      if (!m) {
+        ta.value = '';
+        meta.textContent = 'لا توجد حركة محددة';
+        return;
+      }
+      meta.textContent = `حجز #${m.bookingNo} • ${m.agent} (${normalizeDateFormat(m.date)})`;
+      ta.value = buildWhatsappReport(m);
+    }
+
+    function getMovementsForExport() {
+      const filtered = getFilteredMovements();
+      if (state.selectedIds.length) {
+        const chosen = filtered.filter((m) => state.selectedIds.includes(m.id));
+        if (chosen.length) return chosen;
+      }
+      return filtered;
+    }
+
+    function downloadHtmlExcel(filename, htmlTableBody) {
+      const fullHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /></head>
+        <body dir="rtl">
+          ${htmlTableBody}
+        </body>
+        </html>`;
+      const blob = new Blob(['\ufeff' + fullHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSelectedMovementsExcel() {
+      const rows = getMovementsForExport();
+      if (!rows.length) {
+        showBanner('لا توجد حركات لتصديرها.', 'warning');
+        return;
+      }
+      const headers = ['التاريخ', 'النوع', 'شركة العمرة', 'الوكيل', 'الركاب', 'المسار', 'الوقت', 'التفاصيل', 'رقم الحجز', 'رقم التفويج', 'السائق', 'الجوال', 'اللوحة'];
+      const html = `<table border="1"><thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${
+        rows.map((m) => `<tr>${[
+          normalizeDateFormat(m.date), m.type, m.umrahCompany, m.agent, m.pax, m.route, extractTimeValue(m),
+          m.flightNote || '—', m.bookingNo, m.dispatchNo || '—', m.driver || '—', m.phone || '—', m.plate || '—'
+        ].map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')
+      }</tbody></table>`;
+      downloadHtmlExcel(`movements_${new Date().toISOString().slice(0, 10)}.xls`, html);
+      showBanner(`تم تصدير ${rows.length} حركة إلى Excel.`, 'success');
+    }
+
+    function exportSelectedMovementsPdf() {
+      const rows = getMovementsForExport();
+      if (!rows.length) {
+        showBanner('لا توجد حركات لتصديرها إلى PDF.', 'warning');
+        return;
+      }
+      const win = window.open('', '_blank', 'width=1080,height=720');
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>الحركة اليومية</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:right}</style></head><body><h2>الحركة اليومية (${rows.length} حركة)</h2><table><thead><tr><th>التاريخ</th><th>النوع</th><th>شركة العمرة</th><th>الوكيل / الركاب</th><th>المسار والتفاصيل</th><th>الوقت</th><th>الحجز / التفويج</th><th>السائق واللوحة والجوال</th></tr></thead><tbody>${
+        rows.map((m) => `<tr><td>${escapeHtml(normalizeDateFormat(m.date))}</td><td>${escapeHtml(m.type)}</td><td>${escapeHtml(m.umrahCompany)}</td><td><strong>${escapeHtml(m.agent)}</strong><br/>${escapeHtml(m.pax)}</td><td>${escapeHtml(m.route)}<br/>${escapeHtml(m.flightNote || '—')}</td><td>${escapeHtml(extractTimeValue(m))}</td><td>حجز: ${escapeHtml(m.bookingNo)}<br/>تفويج: ${escapeHtml(m.dispatchNo || '—')}</td><td>${escapeHtml(m.driver || '—')}<br/>${escapeHtml(m.plate || '—')} • ${escapeHtml(m.phone || '—')}</td></tr>`).join('')
+      }</tbody></table></body></html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    }
+
+    function renderLeg5Rows() {
+      const emptyRows = Array.from({ length: 5 }, () => ({
+        date: '', time: '', from: '', to: '', type: 'وصول', notes: ''
+      }));
+
+      const tbody = document.getElementById('leg5RowsBody');
+      tbody.innerHTML = emptyRows.map((row, idx) => `
+        <tr data-leg-index="${idx}">
+          <td class="py-2 px-2.5 font-mono font-bold">${idx + 1}</td>
+          <td class="py-2 px-2">
+            <input type="date" data-field="date" value="" class="w-full input-dark rounded-lg px-2 py-1.5 text-xs font-mono" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" data-field="time" value="" placeholder="08:00" class="w-24 input-dark rounded-lg px-2 py-1.5 text-xs font-mono" />
+          </td>
+          <td class="py-2 px-2">
+            <select data-field="type" class="w-full input-dark rounded-lg px-2 py-1.5 text-xs">
+              <option value="وصول">وصول</option>
+              <option value="مزارات">مزارات</option>
+              <option value="تحرك داخلي">تحرك داخلي</option>
+              <option value="مغادرة">مغادرة</option>
+            </select>
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" data-field="from" value="" placeholder="من" class="w-full input-dark rounded-lg px-2 py-1.5 text-xs" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" data-field="to" value="" placeholder="إلى" class="w-full input-dark rounded-lg px-2 py-1.5 text-xs" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" data-field="notes" value="" placeholder="رحلة / فندق / ملاحظة" class="w-full input-dark rounded-lg px-2 py-1.5 text-xs" />
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getFilteredCycles() {
+      const opQuery = String(state.filters.accountOpNo || '').trim().toLowerCase();
+      return state.cycles.filter((c) => {
+        if (state.filters.accountAgent !== 'ALL' && c.agent !== state.filters.accountAgent) return false;
+        if (state.filters.accountDate !== 'ALL') {
+          const dates = Array.isArray(c.bookingDates) ? c.bookingDates.map(normalizeDateFormat) : [];
+          if (!dates.includes(state.filters.accountDate)) return false;
+        }
+        if (opQuery) {
+          const hay = `${c.opNo || ''} ${c.note || ''} ${c.agent || ''}`.toLowerCase();
+          if (!hay.includes(opQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function openCycleDetails(cyc) {
+      const panel = document.getElementById('cycleDetailsPanel');
+      const titleEl = document.getElementById('cycleDetailsTitle');
+      const bodyEl = document.getElementById('cycleDetailsBody');
+      if (!panel || !titleEl || !bodyEl || !cyc) return;
+
+      const matchedMovements = state.movements.filter((m) =>
+        (m.opNo && String(m.opNo).trim() === String(cyc.opNo).trim()) ||
+        (m.agent === cyc.agent && Array.isArray(cyc.bookingDates) && cyc.bookingDates.map(normalizeDateFormat).includes(normalizeDateFormat(m.date)))
+      );
+
+      titleEl.textContent = `تفاصيل دورة التشغيلة (${cyc.opNo}) — ${cyc.agent}`;
+      if (!matchedMovements.length) {
+        bodyEl.innerHTML = `<div class="muted-text">لا توجد حركات مسجلة حالياً بنفس رقم التشغيلة أو التاريخ.</div>`;
+      } else {
+        bodyEl.innerHTML = matchedMovements.map((m) => `
+          <div class="p-2.5 rounded-xl card-surface flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono font-bold" style="color: var(--accent);">${escapeHtml(normalizeDateFormat(m.date))}</span> •
+              <span class="font-bold">${escapeHtml(m.type)}</span> •
+              <span>${escapeHtml(m.route)}</span>
+            </div>
+            <div class="font-mono text-xs muted-text">
+              حجز: ${escapeHtml(m.bookingNo)} | تفويج: ${escapeHtml(m.dispatchNo || '—')} | سائق: ${escapeHtml(m.driver || '—')}
+            </div>
+          </div>
+        `).join('');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    function renderAccountsView() {
+      const filterSelect = document.getElementById('accountAgentFilter');
+      const dateSelect = document.getElementById('accountDateFilter');
+      const opInput = document.getElementById('accountOpNoFilter');
+
+      const agents = sortAgentsAlphabetically([
+        ...state.agents,
+        ...state.cycles.map((c) => c.agent)
+      ]);
+      const allDates = Array.from(new Set(
+        state.cycles.flatMap((c) => Array.isArray(c.bookingDates) ? c.bookingDates.map(normalizeDateFormat) : []).filter(Boolean)
+      )).sort();
+
+      filterSelect.innerHTML = `<option value="ALL">جميع الوكلاء</option>` +
+        agents.map((a) => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      filterSelect.value = agents.includes(state.filters.accountAgent) ? state.filters.accountAgent : 'ALL';
+
+      dateSelect.innerHTML = `<option value="ALL">جميع التواريخ</option>` +
+        allDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      dateSelect.value = allDates.includes(state.filters.accountDate) ? state.filters.accountDate : 'ALL';
+
+      if (opInput && opInput.value !== state.filters.accountOpNo) {
+        opInput.value = state.filters.accountOpNo;
+      }
+
+      const visibleCycles = getFilteredCycles();
+      const container = document.getElementById('agentAccountsContainer');
+
+      if (!visibleCycles.length) {
+        container.innerHTML = `<div class="soft-surface rounded-2xl p-6 text-center text-sm muted-text">لا توجد دورات مرحّلة في الحسابات حالياً.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      visibleCycles.forEach((cyc) => {
+        const key = cyc.agent || 'وكيل غير محدد';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(cyc);
+      });
+
+      const sortedEntries = Object.entries(grouped).sort((a, b) =>
+        a[0].localeCompare(b[0], 'ar', { sensitivity: 'base' })
+      );
+
+      container.innerHTML = sortedEntries.map(([agentName, cycList]) => {
+        const agentTotal = cycList.reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0);
+
+        return `
+          <div class="soft-surface rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-line);">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold">${escapeHtml(agentName)}</h3>
+                <span class="text-xs muted-text">عدد السجلات: ${cycList.length}</span>
+              </div>
+              <div class="text-sm sm:text-base font-extrabold font-mono text-emerald-400">
+                الإجمالي: ${agentTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse min-w-[760px] text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b" style="border-color: var(--border-line);">
+                    <th class="py-2 px-3 font-bold">رقم التشغيلة</th>
+                    <th class="py-2 px-3 font-bold">التاريخ</th>
+                    <th class="py-2 px-3 font-bold">البيان</th>
+                    <th class="py-2 px-3 font-bold">السعر (ر.س)</th>
+                    <th class="py-2 px-3 font-bold">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border-line);">
+                  ${cycList.map((c) => {
+                    const datesStr = Array.isArray(c.bookingDates) && c.bookingDates.length
+                      ? c.bookingDates.map(normalizeDateFormat).join(' • ')
+                      : '—';
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-3 font-mono font-bold" style="color: var(--accent);">${escapeHtml(c.opNo)}</td>
+                        <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(datesStr)}</td>
+                        <td class="py-2.5 px-3 muted-text">${escapeHtml(c.note || '—')}</td>
+                        <td class="py-2.5 px-3 font-mono">
+                          <input
+                            type="number"
+                            step="0.01"
+                            data-cycle-price-id="${escapeHtml(c.id)}"
+                            value="${escapeHtml(Number(c.totalAmount || 0))}"
+                            class="w-32 input-dark rounded-lg px-2.5 py-1.5 text-xs font-mono text-emerald-300 font-bold"
+                          />
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap flex items-center gap-1.5">
+                          <button type="button" data-cycle-id="${escapeHtml(c.id)}" class="view-cycle-btn px-2.5 py-1 rounded-lg text-xs font-bold card-surface hover:opacity-90" style="color: var(--accent);">
+                            الحركات
+                          </button>
+                          <button type="button" data-delete-cycle-id="${escapeHtml(c.id)}" class="delete-cycle-btn px-2.5 py-1 rounded-lg text-xs font-bold card-surface hover:opacity-90 text-rose-400">
+                            حذف
+                          </button>
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('input[data-cycle-price-id]').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const cyc = state.cycles.find((item) => item.id === inp.dataset.cyclePriceId);
+          if (!cyc) return;
+          cyc.totalAmount = parseFloat(e.target.value) || 0;
+          saveAll();
+        });
+        inp.addEventListener('change', () => {
+          saveAll();
+          renderAccountsView();
+        });
+      });
+
+      container.querySelectorAll('.view-cycle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cyc = state.cycles.find((item) => item.id === btn.dataset.cycleId);
+          if (cyc) openCycleDetails(cyc);
+        });
+      });
+
+      container.querySelectorAll('.delete-cycle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cycles = state.cycles.filter((item) => item.id !== btn.dataset.deleteCycleId);
+          saveAll();
+          renderAccountsView();
+          showBanner('تم حذف الدورة من الحسابات.', 'warning');
+        });
+      });
+    }
+
+    function extractAgentNameFromRow(row) {
+      const knownAgents = sortAgentsAlphabetically([
+        ...state.agents,
+        ...state.cycles.map((c) => c.agent),
+        ...state.movements.map((m) => m.agent),
+        ...state.nusuk.map((n) => n.agent)
+      ]).filter((ag) => !/^مجموعة\b/i.test(String(ag || '').trim()));
+
+      const entries = Object.entries(row);
+
+      for (const [k, v] of entries) {
+        const keyLower = String(k).toLowerCase().trim();
+        if (
+          keyLower.includes('وكيل') ||
+          keyLower.includes('agent') ||
+          keyLower.includes('الوكيل الخارجي') ||
+          keyLower.includes('الوكيل الرئيسي') ||
+          keyLower.includes('خارجي')
+        ) {
+          const valStr = String(v ?? '').trim();
+          if (valStr && !/^\d+$/.test(valStr) && !/^مجموعة\s*\d*/i.test(valStr)) {
+            return valStr;
+          }
+        }
+      }
+
+      const rowValues = entries
+        .filter(([k]) => !String(k).toLowerCase().includes('مجموع') && !String(k).toLowerCase().includes('group'))
+        .map(([, v]) => String(v ?? '').trim())
+        .filter(Boolean);
+
+      const joined = rowValues.join(' ');
+      const matchedKnown = knownAgents.find((ag) => joined.includes(ag));
+      if (matchedKnown) return matchedKnown;
+
+      for (const val of rowValues) {
+        if (/[^\d\s./:-]/.test(val) && val.length > 2 && !/^مجموعة\s*\d*/i.test(val)) {
+          return val;
+        }
+      }
+
+      return 'وكيل غير محدد';
+    }
+
+    function extractGroupNoFromRow(row) {
+      for (const [k, v] of Object.entries(row)) {
+        const keyLower = String(k).toLowerCase();
+        if (keyLower.includes('مجموع') || keyLower.includes('group')) {
+          const s = String(v ?? '').trim();
+          if (s) return s;
+        }
+      }
+      for (const v of Object.values(row)) {
+        const s = String(v ?? '').trim();
+        if (/^\d{8,}$/.test(s)) return s;
+      }
+      return '—';
+    }
+
+    function extractVisasCountFromRow(row) {
+      for (const [k, v] of Object.entries(row)) {
+        const keyLower = String(k).toLowerCase();
+        if (
+          keyLower.includes('تأشير') || keyLower.includes('تاشير') ||
+          keyLower.includes('صادر') || keyLower.includes('معتمر') ||
+          keyLower.includes('visa') || keyLower.includes('count') || keyLower.includes('عدد')
+        ) {
+          const num = parseInt(String(v ?? '').replace(/[^\d-]/g, ''), 10);
+          if (!Number.isNaN(num) && num >= 0 && num < 500000) return num;
+        }
+      }
+      for (const v of Object.values(row)) {
+        const s = String(v ?? '').trim();
+        if (/^\d{1,5}$/.test(s)) {
+          const num = parseInt(s, 10);
+          if (num > 0) return num;
+        }
+      }
+      return 0;
+    }
+
+    function extractDateFromRow(row) {
+      for (const [k, v] of Object.entries(row)) {
+        const keyLower = String(k).toLowerCase();
+        if (keyLower.includes('تاريخ') || keyLower.includes('date')) {
+          const norm = normalizeDateFormat(v);
+          if (norm) return norm;
+        }
+      }
+      for (const v of Object.values(row)) {
+        const s = String(v ?? '').trim();
+        if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s) || /^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(s)) {
+          return normalizeDateFormat(s);
+        }
+      }
+      return normalizeDateFormat(new Date().toISOString().slice(0, 10));
+    }
+
+    async function handleNusukFileUpload(file) {
+      if (!file || typeof XLSX === 'undefined') {
+        showBanner('تعذر قراءة ملف الإكسل.', 'warning');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!rows.length) {
+            showBanner('الملف المرفق فارغ.', 'warning');
+            return;
+          }
+
+          const parsedRows = rows.map((r, idx) => {
+            const agent = extractAgentNameFromRow(r);
+            const date = extractDateFromRow(r);
+            const groupNo = extractGroupNoFromRow(r);
+            const visasCount = extractVisasCountFromRow(r);
+            return {
+              id: `n-${Date.now()}-${idx}`,
+              agent,
+              date,
+              type: 'تأشيرة جديدة',
+              groupNo,
+              visasCount,
+              price: 0
+            };
+          });
+
+          const duplicates = parsedRows.filter((item) =>
+            state.nusuk.some((existing) =>
+              String(existing.agent || '').trim() === String(item.agent || '').trim() &&
+              normalizeDateFormat(existing.date) === normalizeDateFormat(item.date) &&
+              String(existing.groupNo || '').trim() === String(item.groupNo || '').trim()
+            )
+          );
+
+          let finalRowsToAdd = parsedRows;
+          if (duplicates.length) {
+            const allowDup = await askDuplicateConfirmation(
+              'تنبيه: سجلات تأشيرات نسك مكررة',
+              `تم العثور على ${duplicates.length} سجل مكرر في الملف المرفق. هل تريد إضافتها أم تجاهل المكرر؟`,
+              duplicates.slice(0, 8).map((d) => `${d.agent} | ${d.date} | مجموعة: ${d.groupNo} | تأشيرات: ${d.visasCount}`)
+            );
+            if (!allowDup) {
+              finalRowsToAdd = parsedRows.filter((item) =>
+                !state.nusuk.some((existing) =>
+                  String(existing.agent || '').trim() === String(item.agent || '').trim() &&
+                  normalizeDateFormat(existing.date) === normalizeDateFormat(item.date) &&
+                  String(existing.groupNo || '').trim() === String(item.groupNo || '').trim()
+                )
+              );
+            }
+          }
+
+          state.nusuk = [...finalRowsToAdd, ...state.nusuk];
+          state.agents = sortAgentsAlphabetically([
+            ...state.agents,
+            ...finalRowsToAdd.map((x) => x.agent)
+          ]);
+          state.filters.nusukPage = 1;
+          saveAll();
+          renderNusukView();
+          showBanner(`تمت إضافة ${finalRowsToAdd.length} سجل مع الإبقاء على السجلات السابقة.`, 'success');
+        } catch (err) {
+          console.error(err);
+          showBanner('حدث خطأ أثناء معالجة ملف الإكسل.', 'warning');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function getFilteredNusuk() {
+      return state.nusuk.filter((x) => {
+        if (state.filters.nusukAgent !== 'ALL' && x.agent !== state.filters.nusukAgent) return false;
+        if (state.filters.nusukDate !== 'ALL' && normalizeDateFormat(x.date) !== state.filters.nusukDate) return false;
+        return true;
+      });
+    }
+
+    function renderNusukView() {
+      const dateSel = document.getElementById('nusukDateFilter');
+      const agentSel = document.getElementById('nusukAgentFilter');
+      const pageSizeSel = document.getElementById('nusukPageSizeSelect');
+
+      const dates = Array.from(new Set(state.nusuk.map((x) => normalizeDateFormat(x.date)).filter(Boolean))).sort();
+      const agents = sortAgentsAlphabetically([
+        ...state.agents,
+        ...state.nusuk.map((x) => x.agent)
+      ]);
+
+      if (dateSel) {
+        dateSel.innerHTML = `<option value="ALL">جميع التواريخ</option>` + dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        dateSel.value = dates.includes(state.filters.nusukDate) ? state.filters.nusukDate : 'ALL';
+      }
+
+      if (agentSel) {
+        agentSel.innerHTML = `<option value="ALL">جميع الوكلاء</option>` + agents.map((a) => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        agentSel.value = agents.includes(state.filters.nusukAgent) ? state.filters.nusukAgent : 'ALL';
+      }
+
+      const pageSize = Number(state.filters.nusukPageSize) || 10;
+      if (pageSizeSel) pageSizeSel.value = String(pageSize);
+
+      const allFilteredRows = getFilteredNusuk();
+      const totalVisasAll = allFilteredRows.reduce((s, x) => s + (Number(x.visasCount) || 0), 0);
+      const totalAgentsAll = new Set(allFilteredRows.map((x) => String(x.agent || '').trim()).filter(Boolean)).size;
+      const totalPriceAll = allFilteredRows.reduce((s, x) => s + (Number(x.price) || 0), 0);
+
+      const summaryBar = document.getElementById('nusukSummaryBar');
+      if (summaryBar) {
+        summaryBar.innerHTML = `
+          <div class="soft-surface rounded-2xl p-3.5">
+            <div class="text-xs muted-text">إجمالي عدد التأشيرات</div>
+            <div class="text-xl font-extrabold font-mono mt-1" style="color: var(--accent);">${totalVisasAll}</div>
+          </div>
+          <div class="soft-surface rounded-2xl p-3.5">
+            <div class="text-xs muted-text">إجمالي عدد الوكلاء</div>
+            <div class="text-xl font-extrabold font-mono mt-1" style="color: var(--warning);">${totalAgentsAll}</div>
+          </div>
+          <div class="soft-surface rounded-2xl p-3.5">
+            <div class="text-xs muted-text">إجمالي المبالغ (ر.س)</div>
+            <div class="text-xl font-extrabold font-mono mt-1 text-emerald-400">${totalPriceAll.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          </div>`;
+      }
+
+      const container = document.getElementById('nusukAccountsContainer');
+      const paginationBar = document.getElementById('nusukPaginationBar');
+      if (!container) return;
+
+      if (!allFilteredRows.length) {
+        container.innerHTML = `<div class="soft-surface rounded-2xl p-6 text-center text-sm muted-text">لا توجد سجلات تأشيرات نسك حالياً. أرفق ملف إكسل للبدء.</div>`;
+        if (paginationBar) paginationBar.innerHTML = '';
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(allFilteredRows.length / pageSize));
+      if (state.filters.nusukPage > totalPages) state.filters.nusukPage = totalPages;
+      if (state.filters.nusukPage < 1) state.filters.nusukPage = 1;
+
+      const startIdx = (state.filters.nusukPage - 1) * pageSize;
+      const pageRows = allFilteredRows.slice(startIdx, startIdx + pageSize);
+
+      const grouped = {};
+      pageRows.forEach((item) => {
+        const key = item.agent || 'وكيل غير محدد';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(item);
+      });
+
+      const sortedEntries = Object.entries(grouped).sort((a, b) =>
+        a[0].localeCompare(b[0], 'ar', { sensitivity: 'base' })
+      );
+
+      container.innerHTML = sortedEntries.map(([agentName, list]) => {
+        const totalVisas = list.reduce((s, x) => s + (Number(x.visasCount) || 0), 0);
+        const totalPrice = list.reduce((s, x) => s + (Number(x.price) || 0), 0);
+
+        return `
+          <div class="soft-surface rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-line);">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold">${escapeHtml(agentName)}</h3>
+                <span class="text-xs muted-text">سجلات الصفحة: ${list.length} • تأشيرات الصفحة: ${totalVisas}</span>
+              </div>
+              <div class="text-sm sm:text-base font-extrabold font-mono text-emerald-400">
+                الإجمالي: ${totalPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse min-w-[740px] text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b" style="border-color: var(--border-line);">
+                    <th class="py-2 px-3 font-bold">التاريخ</th>
+                    <th class="py-2 px-3 font-bold">النوع</th>
+                    <th class="py-2 px-3 font-bold">عدد التأشيرات الصادرة</th>
+                    <th class="py-2 px-3 font-bold">السعر (ر.س)</th>
+                    <th class="py-2 px-3 font-bold">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border-line);">
+                  ${list.map((r) => `
+                    <tr>
+                      <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(normalizeDateFormat(r.date) || '—')}</td>
+                      <td class="py-2.5 px-3"><span class="inline-block px-2.5 py-1 rounded-lg card-surface text-xs font-bold">${escapeHtml(r.type || 'تأشيرة جديدة')}</span></td>
+                      <td class="py-2.5 px-3 font-mono font-bold" style="color: var(--accent);">${escapeHtml(r.visasCount ?? 0)}</td>
+                      <td class="py-2.5 px-3 font-mono">
+                        <input type="number" step="0.01" data-nusuk-price-id="${escapeHtml(r.id)}" value="${escapeHtml(Number(r.price || 0))}" class="w-32 input-dark rounded-lg px-2.5 py-1.5 text-xs font-mono text-emerald-300 font-bold" />
+                      </td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">
+                        <button type="button" data-nusuk-delete-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold card-surface text-rose-400">حذف</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+
+      if (paginationBar) {
+        paginationBar.innerHTML = `
+          <div class="text-xs muted-text font-mono">
+            عرض ${startIdx + 1} – ${Math.min(startIdx + pageSize, allFilteredRows.length)} من أصل ${allFilteredRows.length} سجل • صفحة ${state.filters.nusukPage} من ${totalPages}
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="nusukPrevPageBtn" ${state.filters.nusukPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold soft-surface disabled:opacity-40">
+              السابق
+            </button>
+            <button type="button" id="nusukNextPageBtn" ${state.filters.nusukPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold soft-surface disabled:opacity-40">
+              التالي
+            </button>
+          </div>`;
+
+        document.getElementById('nusukPrevPageBtn')?.addEventListener('click', () => {
+          if (state.filters.nusukPage > 1) {
+            state.filters.nusukPage -= 1;
+            renderNusukView();
+          }
+        });
+        document.getElementById('nusukNextPageBtn')?.addEventListener('click', () => {
+          if (state.filters.nusukPage < totalPages) {
+            state.filters.nusukPage += 1;
+            renderNusukView();
+          }
+        });
+      }
+
+      container.querySelectorAll('input[data-nusuk-price-id]').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const row = state.nusuk.find((x) => x.id === inp.dataset.nusukPriceId);
+          if (!row) return;
+          row.price = parseFloat(e.target.value) || 0;
+          saveAll();
+        });
+        inp.addEventListener('change', () => {
+          saveAll();
+          renderNusukView();
+        });
+      });
+
+      container.querySelectorAll('button[data-nusuk-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.nusuk = state.nusuk.filter((x) => x.id !== btn.dataset.nusukDeleteId);
+          saveAll();
+          renderNusukView();
+          showBanner('تم حذف السجل وحفظ التغيير تلقائياً.', 'warning');
+        });
+      });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      document.getElementById('duplicateCancelBtn').addEventListener('click', () => closeDuplicateModal(false));
+      document.getElementById('duplicateModalCloseX').addEventListener('click', () => closeDuplicateModal(false));
+      document.getElementById('duplicateConfirmBtn').addEventListener('click', () => closeDuplicateModal(true));
+
+      document.getElementById('backupJsonBtn').addEventListener('click', () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          movements: state.movements,
+          cycles: state.cycles,
+          nusuk: state.nusuk,
+          agents: state.agents
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `umrah_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target?.result || '{}'));
+            if (Array.isArray(parsed.movements)) state.movements = parsed.movements;
+            if (Array.isArray(parsed.cycles)) state.cycles = parsed.cycles;
+            if (Array.isArray(parsed.nusuk)) state.nusuk = parsed.nusuk;
+            if (Array.isArray(parsed.agents)) state.agents = sortAgentsAlphabetically(parsed.agents);
+            saveAll();
+            renderMovementsTable();
+            renderAccountsView();
+            renderNusukView();
+            showBanner('تمت استعادة النسخة وحفظها تلقائياً.', 'success');
+          } catch (err) {
+            showBanner('تعذر قراءة ملف النسخة.', 'warning');
+          }
+        };
+        reader.readAsText(f);
+        e.target.value = '';
+      });
+
+      const agentInput = document.getElementById('leg5Agent');
+      const agentDropdown = document.getElementById('agentDropdown');
+      if (agentInput && agentDropdown) {
+        agentInput.addEventListener('focus', () => renderAgentDropdown(agentInput.value));
+        agentInput.addEventListener('input', () => renderAgentDropdown(agentInput.value));
+        agentDropdown.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-agent-option]');
+          if (!btn) return;
+          agentInput.value = btn.dataset.agentOption || '';
+          hideAgentDropdown();
+        });
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#leg5Agent') && !e.target.closest('#agentDropdown')) {
+            hideAgentDropdown();
+          }
+        });
+      }
+
+      const natInput = document.getElementById('leg5Nationality');
+      const natDropdown = document.getElementById('nationalityDropdown');
+      if (natInput && natDropdown) {
+        natInput.addEventListener('focus', () => renderNationalityDropdown(natInput.value));
+        natInput.addEventListener('input', () => renderNationalityDropdown(natInput.value));
+        natDropdown.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-nationality-option]');
+          if (!btn) return;
+          natInput.value = btn.dataset.nationalityOption || '';
+          hideNationalityDropdown();
+        });
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#leg5Nationality') && !e.target.closest('#nationalityDropdown')) {
+            hideNationalityDropdown();
+          }
+        });
+      }
+
+      document.getElementById('clearLeg5Btn').addEventListener('click', () => {
+        document.getElementById('leg5Form').reset();
+        renderLeg5Rows();
+      });
+
+      document.getElementById('exportCarrierPdfBtn').addEventListener('click', () => {
+        const opNo = document.getElementById('leg5OpNo').value.trim() || '—';
+        const agent = document.getElementById('leg5Agent').value.trim() || '—';
+        const rows = Array.from(document.querySelectorAll('#leg5RowsBody tr')).map((tr, idx) => ({
+          idx: idx + 1,
+          date: normalizeDateFormat(tr.querySelector('[data-field="date"]')?.value || ''),
+          time: tr.querySelector('[data-field="time"]')?.value || '',
+          type: tr.querySelector('[data-field="type"]')?.value || '',
+          from: tr.querySelector('[data-field="from"]')?.value || '',
+          to: tr.querySelector('[data-field="to"]')?.value || '',
+          notes: tr.querySelector('[data-field="notes"]')?.value || ''
+        })).filter((r) => r.date || r.time || r.from || r.to || r.notes);
+
+        const win = window.open('', '_blank', 'width=960,height=640');
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>تشغيلة نقل</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #000;padding:6px;text-align:center}</style></head><body><h3>تشغيلة رقم: ${escapeHtml(opNo)} — الوكيل: ${escapeHtml(agent)}</h3><table><thead><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>النوع</th><th>من</th><th>إلى</th><th>ملاحظات</th></tr></thead><tbody>${
+          rows.map((r) => `<tr><td>${r.idx}</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.time)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.from)}</td><td>${escapeHtml(r.to)}</td><td>${escapeHtml(r.notes)}</td></tr>`).join('')
+        }</tbody></table></body></html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 250);
+      });
+
+      document.getElementById('leg5Form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const opNo = document.getElementById('leg5OpNo').value.trim();
+        const company = document.getElementById('leg5Company').value.trim() || 'ندى الطموح - 1025';
+        const agent = document.getElementById('leg5Agent').value.trim();
+        const nationality = document.getElementById('leg5Nationality').value.trim() || '—';
+        const paxCount = document.getElementById('leg5PaxCount').value.trim() || '0';
+        const cycleAmount = parseFloat(document.getElementById('leg5CycleAmount').value) || 0;
+        const title = document.getElementById('leg5Title').value.trim() || 'مجموعة معتمرين';
+        const cycleNote = document.getElementById('leg5CycleNote').value.trim();
+
+        if (!opNo || !agent) {
+          showBanner('يرجى إدخال رقم التشغيلة واسم الوكيل.', 'warning');
+          return;
+        }
+
+        const existingOpCycles = state.cycles.filter((c) => String(c.opNo || '').trim() === opNo);
+        const existingOpMovements = state.movements.filter((m) => String(m.opNo || '').trim() === opNo);
+        if (existingOpCycles.length || existingOpMovements.length) {
+          const allowDup = await askDuplicateConfirmation(
+            'تنبيه: رقم التشغيلة مكرر',
+            `رقم التشغيلة (${opNo}) مسجل مسبقاً. هل تريد إضافته مرة أخرى أم لا؟`,
+            [
+              `رقم التشغيلة: ${opNo}`,
+              `الدورات السابقة المطابقة: ${existingOpCycles.length}`,
+              `الحركات السابقة المطابقة: ${existingOpMovements.length}`
+            ]
+          );
+          if (!allowDup) return;
+        }
+
+        const rowEls = Array.from(document.querySelectorAll('#leg5RowsBody tr'));
+        const createdMovements = [];
+        const datesSet = new Set();
+
+        rowEls.forEach((tr, idx) => {
+          const dateVal = normalizeDateFormat(tr.querySelector('[data-field="date"]')?.value.trim()) || normalizeDateFormat(new Date().toISOString().slice(0, 10));
+          const timeVal = tr.querySelector('[data-field="time"]')?.value.trim() || '';
+          const typeVal = tr.querySelector('[data-field="type"]')?.value.trim() || 'وصول';
+          const fromVal = tr.querySelector('[data-field="from"]')?.value.trim() || '';
+          const toVal = tr.querySelector('[data-field="to"]')?.value.trim() || '';
+          const notesVal = tr.querySelector('[data-field="notes"]')?.value.trim() || '';
+
+          if (!fromVal && !toVal && !notesVal && !timeVal) return;
+
+          datesSet.add(dateVal);
+          createdMovements.push({
+            id: `m-${Date.now()}-${idx}`,
+            opNo,
+            date: dateVal,
+            type: typeVal,
+            umrahCompany: company,
+            agent,
+            pax: `${nationality} (${paxCount})`,
+            route: `${fromVal || '—'} ← ${toVal || '—'}`,
+            time: timeVal,
+            flightNote: notesVal || title,
+            bookingNo: `${opNo}-${idx + 1}`,
+            dispatchNo: '',
+            driver: '',
+            phone: '',
+            plate: '',
+            assigned: false
+          });
+        });
+
+        if (!createdMovements.length) {
+          showBanner('يرجى إدخال مقطع واحد على الأقل قبل الترحيل.', 'warning');
+          return;
+        }
+
+        state.movements = [...createdMovements, ...state.movements];
+        state.selectedId = createdMovements[0].id;
+        state.cycles.unshift({
+          id: `cyc-${Date.now()}`,
+          opNo,
+          umrahCompany: company,
+          agent,
+          totalAmount: cycleAmount,
+          bookingDates: Array.from(datesSet).sort(),
+          note: cycleNote || `تشغيلة رقم ${opNo}`,
+          legsCount: createdMovements.length
+        });
+        state.agents = sortAgentsAlphabetically([...state.agents, agent]);
+
+        saveAll();
+        renderMovementsTable();
+        renderAccountsView();
+        setActiveTab('movements');
+        showBanner(`تم ترحيل ${createdMovements.length} حركة وإضافة دورة (${opNo}) وحفظها تلقائياً.`, 'success');
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => { state.filters.search = e.target.value; renderMovementsTable(); });
+      document.getElementById('companyFilter').addEventListener('change', (e) => { state.filters.umrahCompany = e.target.value; renderMovementsTable(); });
+      document.getElementById('dateFilter').addEventListener('change', (e) => { state.filters.date = normalizeDateFormat(e.target.value); renderMovementsTable(); });
+      document.getElementById('typeFilter').addEventListener('change', (e) => { state.filters.type = e.target.value; renderMovementsTable(); });
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        state.filters.search = '';
+        state.filters.umrahCompany = 'ALL';
+        state.filters.date = 'ALL';
+        state.filters.type = 'ALL';
+        document.getElementById('searchInput').value = '';
+        renderMovementsTable();
+      });
+
+      document.getElementById('selectAllMovementsCb').addEventListener('change', (e) => {
+        const visibleIds = getFilteredMovements().map((m) => m.id);
+        if (e.target.checked) {
+          state.selectedIds = Array.from(new Set([...state.selectedIds, ...visibleIds]));
+        } else {
+          state.selectedIds = state.selectedIds.filter((id) => !visibleIds.includes(id));
+        }
+        renderMovementsTable();
+      });
+
+      document.getElementById('exportSelectedExcelBtn').addEventListener('click', exportSelectedMovementsExcel);
+      document.getElementById('exportSelectedPdfBtn').addEventListener('click', exportSelectedMovementsPdf);
+
+      const tbody = document.getElementById('movementsTableBody');
+      tbody.addEventListener('change', (e) => {
+        const cb = e.target.closest('input[type="checkbox"][data-select-id]');
+        if (!cb) return;
+        const id = cb.dataset.selectId;
+        if (cb.checked) {
+          if (!state.selectedIds.includes(id)) state.selectedIds.push(id);
+        } else {
+          state.selectedIds = state.selectedIds.filter((x) => x !== id);
+        }
+      });
+
+      tbody.addEventListener('input', (e) => {
+        const inputEl = e.target.closest('input[data-action][data-id]');
+        if (!inputEl) return;
+        const target = state.movements.find((m) => m.id === inputEl.dataset.id);
+        if (!target) return;
+
+        if (inputEl.dataset.action === 'dispatch-input') target.dispatchNo = inputEl.value;
+        else if (inputEl.dataset.action === 'time-input') target.time = inputEl.value;
+        else if (inputEl.dataset.action === 'driver-input') target.driver = inputEl.value;
+        else if (inputEl.dataset.action === 'plate-input') target.plate = inputEl.value;
+        else if (inputEl.dataset.action === 'phone-input') target.phone = inputEl.value;
+
+        saveAll();
+        if (target.id === state.selectedId) renderWhatsappPreview(target);
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action][data-id]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === 'select-report') {
+          state.selectedId = id;
+          renderMovementsTable();
+        } else if (btn.dataset.action === 'delete-movement') {
+          state.movements = state.movements.filter((m) => m.id !== id);
+          state.selectedIds = state.selectedIds.filter((x) => x !== id);
+          if (state.selectedId === id) state.selectedId = state.movements[0]?.id || '';
+          saveAll();
+          renderMovementsTable();
+          showBanner('تم حذف الحركة وحفظ التغيير تلقائياً.', 'warning');
+        }
+      });
+
+      document.getElementById('copyReportBtn').addEventListener('click', () => {
+        const ta = document.getElementById('whatsappPreview');
+        if (!ta.value.trim()) return;
+        ta.select();
+        document.execCommand('copy');
+        showBanner('تم نسخ البلاغ.', 'success');
+      });
+
+      document.getElementById('sendWhatsappBtn').addEventListener('click', () => {
+        const text = document.getElementById('whatsappPreview').value.trim();
+        if (!text) return;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      });
+
+      document.getElementById('accountAgentFilter').addEventListener('change', (e) => { state.filters.accountAgent = e.target.value; renderAccountsView(); });
+      document.getElementById('accountDateFilter').addEventListener('change', (e) => { state.filters.accountDate = normalizeDateFormat(e.target.value); renderAccountsView(); });
+      document.getElementById('accountOpNoFilter').addEventListener('input', (e) => { state.filters.accountOpNo = e.target.value; renderAccountsView(); });
+      document.getElementById('clearAccountFiltersBtn').addEventListener('click', () => {
+        state.filters.accountAgent = 'ALL';
+        state.filters.accountDate = 'ALL';
+        state.filters.accountOpNo = '';
+        renderAccountsView();
+      });
+      document.getElementById('closeCycleDetailsBtn').addEventListener('click', () => {
+        document.getElementById('cycleDetailsPanel').classList.add('hidden');
+      });
+
+      document.getElementById('exportAccountsExcelBtn').addEventListener('click', () => {
+        const rows = getFilteredCycles();
+        const html = `<table border="1"><thead><tr><th>الوكيل</th><th>رقم التشغيلة</th><th>التواريخ</th><th>البيان</th><th>السعر (ر.س)</th></tr></thead><tbody>${
+          rows.map((c) => `<tr>${[c.agent, c.opNo, (c.bookingDates || []).join(' • '), c.note || '—', Number(c.totalAmount || 0).toFixed(2)].map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')
+        }</tbody></table>`;
+        downloadHtmlExcel(`accounts_${new Date().toISOString().slice(0, 10)}.xls`, html);
+      });
+
+      document.getElementById('exportAccountsPdfBtn').addEventListener('click', () => {
+        const rows = getFilteredCycles();
+        const total = rows.reduce((s, c) => s + (Number(c.totalAmount) || 0), 0);
+        const win = window.open('', '_blank', 'width=960,height=640');
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>الحسابات</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:right}</style></head><body><h2>الحسابات (${rows.length} دورة) • الإجمالي: ${total.toFixed(2)} ر.س</h2><table><thead><tr><th>الوكيل</th><th>رقم التشغيلة</th><th>التواريخ</th><th>البيان</th><th>السعر (ر.س)</th></tr></thead><tbody>${
+          rows.map((c) => `<tr><td>${escapeHtml(c.agent)}</td><td>${escapeHtml(c.opNo)}</td><td>${escapeHtml((c.bookingDates || []).join(' • '))}</td><td>${escapeHtml(c.note || '—')}</td><td>${escapeHtml(Number(c.totalAmount || 0).toFixed(2))}</td></tr>`).join('')
+        }</tbody></table></body></html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 250);
+      });
+
+      document.getElementById('nusukFileInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) handleNusukFileUpload(f);
+        e.target.value = '';
+      });
+
+      document.getElementById('nusukDateFilter').addEventListener('change', (e) => { state.filters.nusukDate = normalizeDateFormat(e.target.value); state.filters.nusukPage = 1; renderNusukView(); });
+      document.getElementById('nusukAgentFilter').addEventListener('change', (e) => { state.filters.nusukAgent = e.target.value; state.filters.nusukPage = 1; renderNusukView(); });
+      document.getElementById('nusukPageSizeSelect').addEventListener('change', (e) => { state.filters.nusukPageSize = Number(e.target.value) || 10; state.filters.nusukPage = 1; renderNusukView(); });
+      document.getElementById('clearNusukFiltersBtn').addEventListener('click', () => {
+        state.filters.nusukDate = 'ALL';
+        state.filters.nusukAgent = 'ALL';
+        state.filters.nusukPage = 1;
+        renderNusukView();
+      });
+
+      document.getElementById('exportNusukExcelBtn').addEventListener('click', () => {
+        const rows = getFilteredNusuk();
+        const html = `<table border="1"><thead><tr><th>الوكيل</th><th>التاريخ</th><th>النوع</th><th>عدد التأشيرات الصادرة</th><th>السعر (ر.س)</th></tr></thead><tbody>${
+          rows.map((r) => `<tr>${[r.agent, normalizeDateFormat(r.date), r.type, r.visasCount, Number(r.price || 0).toFixed(2)].map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')
+        }</tbody></table>`;
+        downloadHtmlExcel(`nusuk_visas_${new Date().toISOString().slice(0, 10)}.xls`, html);
+      });
+
+      document.getElementById('exportNusukPdfBtn').addEventListener('click', () => {
+        const rows = getFilteredNusuk();
+        const totalVisas = rows.reduce((s, x) => s + (Number(x.visasCount) || 0), 0);
+        const totalAgents = new Set(rows.map((x) => String(x.agent || '').trim()).filter(Boolean)).size;
+        const totalPrice = rows.reduce((s, x) => s + (Number(x.price) || 0), 0);
+        const win = window.open('', '_blank', 'width=980,height=680');
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>تأشيرات نسك</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px;text-align:right}</style></head><body><h2>تأشيرات نسك (${rows.length} سجل) • إجمالي التأشيرات: ${totalVisas} • إجمالي الوكلاء: ${totalAgents} • الإجمالي: ${totalPrice.toFixed(2)} ر.س</h2><table><thead><tr><th>الوكيل</th><th>التاريخ</th><th>النوع</th><th>عدد التأشيرات الصادرة</th><th>السعر (ر.س)</th></tr></thead><tbody>${
+          rows.map((r) => `<tr><td>${escapeHtml(r.agent)}</td><td>${escapeHtml(normalizeDateFormat(r.date))}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.visasCount)}</td><td>${escapeHtml(Number(r.price || 0).toFixed(2))}</td></tr>`).join('')
+        }</tbody></table></body></html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 250);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme(state.theme);
+      renderLeg5Rows();
+      bindEvents();
+      setActiveTab(state.activeTab);
+      renderMovementsTable();
+      renderAccountsView();
+      renderNusukView();
+    });
+  </script>
+</body>
+</html>
