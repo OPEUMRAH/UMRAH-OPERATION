@@ -1174,19 +1174,18 @@
 
       if (firebaseDbInstance && appState.isAuthenticated) {
         try {
-          const safeKey = (appState.currentUserEmail || "shared_workspace")
-            .replace(/[.#$/[\]]/g, "_");
-          firebaseDbInstance.ref(`umrahSystemData/${safeKey}`).set({
+          firebaseDbInstance.ref("umrahSystemData/shared_workspace").set({
             operations: appState.operations,
             movements: appState.movements,
             accountEntries: appState.accountEntries,
             vouchers: appState.vouchers,
             nusukRecords: appState.nusukRecords,
+            updatedBy: appState.currentUserEmail || "مستخدم مسجل",
             updatedAt: new Date().toISOString()
           });
           const syncBadge = document.getElementById("syncStatusBadge");
           if (syncBadge) {
-            syncBadge.textContent = "متصل بـ Firebase • تمت المزامنة";
+            syncBadge.textContent = "متصل بـ Firebase • تمت المزامنة المشتركة";
             syncBadge.style.color = "var(--success)";
           }
         } catch (err) {
@@ -1212,19 +1211,18 @@
       renderNusukTab();
     }
 
-    function attachFirebaseRealtimeListener(emailText) {
+    function attachFirebaseRealtimeListener() {
       if (!firebaseDbInstance || cloudListenerAttached) return;
       cloudListenerAttached = true;
-      const safeKey = (emailText || "shared_workspace").replace(/[.#$/[\]]/g, "_");
       const syncBadge = document.getElementById("syncStatusBadge");
 
-      firebaseDbInstance.ref(`umrahSystemData/${safeKey}`).on(
+      firebaseDbInstance.ref("umrahSystemData/shared_workspace").on(
         "value",
         (snapshot) => {
           const val = snapshot.val();
           if (val) applyCloudSnapshotData(val);
           if (syncBadge) {
-            syncBadge.textContent = "متصل بـ Firebase";
+            syncBadge.textContent = "متصل بـ Firebase (مساحة عمل مشتركة)";
             syncBadge.style.color = "var(--success)";
           }
         },
@@ -1261,7 +1259,7 @@
             appState.isAuthenticated = true;
             appState.currentUserEmail = user.email || "مستخدم Firebase";
             document.getElementById("authGateOverlay")?.classList.add("hidden");
-            attachFirebaseRealtimeListener(appState.currentUserEmail);
+            attachFirebaseRealtimeListener();
           }
         });
       } catch (err) {
@@ -1278,7 +1276,7 @@
         syncBadge.textContent = `مسجل الدخول: ${appState.currentUserEmail}`;
         syncBadge.style.color = "var(--success)";
       }
-      attachFirebaseRealtimeListener(appState.currentUserEmail);
+      attachFirebaseRealtimeListener();
     }
 
     function rebuildJournalFromState() {
