@@ -128,6 +128,7 @@
 
     @media print {
       body > #appShellContainer,
+      body > #authGateOverlay,
       body > #unpaidInvoicesModal,
       body > #editAccountEntryModal,
       body > #voucherModal {
@@ -146,6 +147,37 @@
   </style>
 </head>
 <body class="min-h-screen">
+  <!-- واجهة تسجيل الدخول والربط السحابي -->
+  <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl w-full max-w-md p-6 sm:p-7 space-y-5">
+      <div class="space-y-1 text-center">
+        <span class="badge-chip bg-sky-500/15 text-sky-300 border border-sky-500/30">بوابة الدخول والمزامنة السحابية</span>
+        <h2 class="text-xl font-extrabold">تسجيل الدخول إلى النظام</h2>
+        <p class="muted-text text-xs sm:text-sm">سجّل دخولك للوصول إلى البيانات والمزامنة السحابية عبر Firebase</p>
+      </div>
+
+      <form id="loginForm" class="space-y-3.5">
+        <div>
+          <label for="loginEmailInput" class="block text-xs font-bold mb-1">البريد الإلكتروني</label>
+          <input type="email" id="loginEmailInput" required placeholder="name@company.com" class="w-full input-dark rounded-xl px-3.5 py-2.5 text-xs sm:text-sm" />
+        </div>
+
+        <div>
+          <label for="loginPasswordInput" class="block text-xs font-bold mb-1">كلمة المرور</label>
+          <input type="password" id="loginPasswordInput" required placeholder="••••••••" class="w-full input-dark rounded-xl px-3.5 py-2.5 text-xs sm:text-sm" />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition hover:opacity-95"
+          style="background-color: var(--accent); color: var(--accent-text);"
+        >
+          تسجيل الدخول
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- المحتوى الرئيسي للنظام -->
   <div id="appShellContainer" class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
 
@@ -177,6 +209,10 @@
           استعادة نسخة
           <input type="file" id="restoreJsonInput" accept=".json,application/json" class="hidden" />
         </label>
+
+        <button type="button" id="logoutSessionBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+          تسجيل الخروج
+        </button>
       </div>
     </header>
 
@@ -434,7 +470,7 @@
                 <th class="py-3 px-3">الوكيل / الركاب</th>
                 <th class="py-3 px-3">المسار والتفاصيل</th>
                 <th class="py-3 px-3">الوقت (24س)</th>
-                <th class="py-3 px-3">الحجز / التفويض</th>
+                <th class="py-3 px-3">الحجز / التفويج</th>
                 <th class="py-3 px-3">السائق واللوحة والجوال</th>
                 <th class="py-3 px-3">إجراءات</th>
               </tr>
@@ -630,10 +666,10 @@
                 <th class="py-3 px-3">الرقم / المرجع</th>
                 <th class="py-3 px-3">الطرف</th>
                 <th class="py-3 px-3">البيان</th>
-                <th class="py-3 px-3">المسار والتفاصيل</th>
-                <th class="py-3 px-3">الوقت (24س)</th>
-                <th class="py-3 px-3">الحجز / التفويج</th>
-                <th class="py-3 px-3">السائق واللوحة والجوال</th>
+                <th class="py-3 px-3">مدين</th>
+                <th class="py-3 px-3">دائن</th>
+                <th class="py-3 px-3">الرصيد</th>
+                <th class="py-3 px-3">الحالة</th>
                 <th class="py-3 px-3">إجراءات</th>
               </tr>
             </thead>
@@ -1031,10 +1067,29 @@
 
     const DEFAULT_NUSUK_UNIT_COST = 421.76;
 
+    // إعدادات مشروع Firebase الخاص بك (UMRAH OPERATION)
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBZPtzacIk7FgPUAn14qQp40wghqwnFN90",
+      authDomain: "umrah-operation.firebaseapp.com",
+      databaseURL: "https://umrah-operation-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "umrah-operation",
+      storageBucket: "umrah-operation.firebasestorage.app",
+      messagingSenderId: "353359761830",
+      appId: "1:353359761830:web:f8193c145aeabdf4267f67",
+      measurementId: "G-QKYSL69PCK"
+    };
+
+    let firebaseAppInstance = null;
+    let firebaseAuthInstance = null;
+    let firebaseDbInstance = null;
+    let cloudListenerAttached = false;
+
     const appState = {
       activeTab: "dispatch",
       dispatchMode: "new",
       editingOperationId: null,
+      isAuthenticated: false,
+      currentUserEmail: "",
       movementDateFilter: "",
       selectedMovementIds: [],
       activeWhatsappMovementId: null,
@@ -1116,6 +1171,114 @@
     function persistStateToCloudIfConnected() {
       const badge = document.getElementById("autoSaveBadge");
       if (badge) badge.textContent = "تم الحفظ في الجلسة";
+
+      if (firebaseDbInstance && appState.isAuthenticated) {
+        try {
+          const safeKey = (appState.currentUserEmail || "shared_workspace")
+            .replace(/[.#$/[\]]/g, "_");
+          firebaseDbInstance.ref(`umrahSystemData/${safeKey}`).set({
+            operations: appState.operations,
+            movements: appState.movements,
+            accountEntries: appState.accountEntries,
+            vouchers: appState.vouchers,
+            nusukRecords: appState.nusukRecords,
+            updatedAt: new Date().toISOString()
+          });
+          const syncBadge = document.getElementById("syncStatusBadge");
+          if (syncBadge) {
+            syncBadge.textContent = "متصل بـ Firebase • تمت المزامنة";
+            syncBadge.style.color = "var(--success)";
+          }
+        } catch (err) {
+          console.warn("Cloud sync write error:", err);
+        }
+      }
+    }
+
+    function applyCloudSnapshotData(data) {
+      if (!data || typeof data !== "object") return;
+      appState.operations = Array.isArray(data.operations) ? data.operations : appState.operations;
+      appState.movements = Array.isArray(data.movements) ? data.movements : appState.movements;
+      appState.accountEntries = Array.isArray(data.accountEntries) ? data.accountEntries : appState.accountEntries;
+      appState.vouchers = Array.isArray(data.vouchers) ? data.vouchers : appState.vouchers;
+      appState.nusukRecords = Array.isArray(data.nusukRecords) ? data.nusukRecords : appState.nusukRecords;
+
+      rebuildJournalFromState();
+      syncAllAgentFilterDropdowns();
+      refreshEditOperationSelect();
+      renderMovementTab();
+      renderBookingsTab();
+      renderAccountsTab();
+      renderNusukTab();
+    }
+
+    function attachFirebaseRealtimeListener(emailText) {
+      if (!firebaseDbInstance || cloudListenerAttached) return;
+      cloudListenerAttached = true;
+      const safeKey = (emailText || "shared_workspace").replace(/[.#$/[\]]/g, "_");
+      const syncBadge = document.getElementById("syncStatusBadge");
+
+      firebaseDbInstance.ref(`umrahSystemData/${safeKey}`).on(
+        "value",
+        (snapshot) => {
+          const val = snapshot.val();
+          if (val) applyCloudSnapshotData(val);
+          if (syncBadge) {
+            syncBadge.textContent = "متصل بـ Firebase";
+            syncBadge.style.color = "var(--success)";
+          }
+        },
+        (err) => {
+          console.warn("Firebase listener error:", err);
+          if (syncBadge) syncBadge.textContent = "وضع محلي (تحقق من صلاحيات Firebase)";
+        }
+      );
+    }
+
+    function initFirebaseIntegration() {
+      const hasRealConfig =
+        FIREBASE_CONFIG.apiKey &&
+        !String(FIREBASE_CONFIG.apiKey).startsWith("YOUR_") &&
+        typeof firebase !== "undefined";
+
+      if (!hasRealConfig) {
+        const syncBadge = document.getElementById("syncStatusBadge");
+        if (syncBadge) syncBadge.textContent = "جاهز لربط بيانات Firebase";
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebaseAppInstance = firebase.initializeApp(FIREBASE_CONFIG);
+        } else {
+          firebaseAppInstance = firebase.app();
+        }
+        firebaseAuthInstance = firebase.auth();
+        firebaseDbInstance = firebase.database();
+
+        firebaseAuthInstance.onAuthStateChanged((user) => {
+          if (user) {
+            appState.isAuthenticated = true;
+            appState.currentUserEmail = user.email || "مستخدم Firebase";
+            document.getElementById("authGateOverlay")?.classList.add("hidden");
+            attachFirebaseRealtimeListener(appState.currentUserEmail);
+          }
+        });
+      } catch (err) {
+        console.warn("Firebase initialization warning:", err);
+      }
+    }
+
+    function setAuthenticatedSession(emailLabel) {
+      appState.isAuthenticated = true;
+      appState.currentUserEmail = emailLabel || "مستخدم محلي";
+      document.getElementById("authGateOverlay")?.classList.add("hidden");
+      const syncBadge = document.getElementById("syncStatusBadge");
+      if (syncBadge) {
+        syncBadge.textContent = `مسجل الدخول: ${appState.currentUserEmail}`;
+        syncBadge.style.color = "var(--success)";
+      }
+      attachFirebaseRealtimeListener(appState.currentUserEmail);
     }
 
     function rebuildJournalFromState() {
@@ -1466,6 +1629,7 @@
         });
       });
     }
+
     function buildWhatsappDispatchText(mov) {
       if (!mov) return "";
       const routeText = `${mov.from || "—"} ← ${mov.to || "—"}`;
@@ -1482,7 +1646,7 @@
         `🚌 اللوحة: ${mov.plateNumber ? mov.plateNumber : "بانتظار الإسناد"}`,
         `👤 السائق: ${mov.driverName ? mov.driverName : "بانتظار الإسناد"}`,
         `📞 الجوال: ${mov.driverPhone ? mov.driverPhone : "—"}`,
-        mov.permitNumber ? `🎫 رقم التفويض: ${mov.permitNumber}` : ""
+        mov.permitNumber ? `🎫 رقم التفويج: ${mov.permitNumber}` : ""
       ]
         .filter(Boolean)
         .join("\n");
@@ -1640,6 +1804,7 @@
         }
       });
 
+      persistStateToCloudIfConnected();
       renderMovementTab();
       showFeedback(
         matchedCount > 0
@@ -1791,7 +1956,7 @@
         "التفاصيل": m.details || "",
         "الوقت (24 ساعة)": normalize24HourTime(m.time || "", "08:00"),
         "رقم التشغيلة": m.operationNumber || "",
-        "رقم التفويض": m.permitNumber || "",
+        "رقم التفويج": m.permitNumber || "",
         "السائق": m.driverName || "",
         "اللوحة": m.plateNumber || "",
         "الجوال": m.driverPhone || ""
@@ -1840,7 +2005,7 @@
                 <th class="py-2 px-2 border border-slate-400">الوكيل / الركاب</th>
                 <th class="py-2 px-2 border border-slate-400">المسار والتفاصيل</th>
                 <th class="py-2 px-2 border border-slate-400">الوقت (24س)</th>
-                <th class="py-2 px-2 border border-slate-400">الحجز / التفويض</th>
+                <th class="py-2 px-2 border border-slate-400">الحجز / التفويج</th>
                 <th class="py-2 px-2 border border-slate-400">السائق واللوحة والجوال</th>
               </tr>
             </thead>
@@ -2231,13 +2396,13 @@
         } catch (err) {
           console.error(err);
           showFeedback("تعذر قراءة ملف الإكسل.", "error");
-      }
-      e.target.value = "";
-    };
-    reader.readAsArrayBuffer(file);
-  }
+        }
+        e.target.value = "";
+      };
+      reader.readAsArrayBuffer(file);
+    }
 
-  function renderBookingsTab() {
+    function renderBookingsTab() {
       const tbody = document.getElementById("bookingsTableBody");
       if (!tbody) return;
 
@@ -3072,6 +3237,7 @@
           appState.nusukRecords = Array.isArray(parsed.nusukRecords) ? parsed.nusukRecords : [];
           rebuildJournalFromState();
           syncAllAgentFilterDropdowns();
+          persistStateToCloudIfConnected();
           renderMovementTab();
           renderBookingsTab();
           renderAccountsTab();
@@ -3174,23 +3340,6 @@
 </html>`;
     }
 
-    function downloadPrintableHtmlFile() {
-      const printContentEl = document.getElementById("printableDocumentBody");
-      const printHtml = printContentEl ? printContentEl.innerHTML.trim() : "";
-      if (!printHtml) return;
-
-      const fullDoc = buildStandalonePrintDocumentHtml(printHtml);
-      const blob = new Blob([fullDoc], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `statement_${new Date().toISOString().slice(0, 10)}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
     function executeReliablePrint() {
       const printContentEl = document.getElementById("printableDocumentBody");
       const printHtml = printContentEl ? printContentEl.innerHTML.trim() : "";
@@ -3228,9 +3377,49 @@
       renderAccountsTab();
       renderNusukTab();
       switchMainTab("dispatch");
+      initFirebaseIntegration();
 
       document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
         btn.addEventListener("click", () => setTheme(btn.dataset.themeChoice));
+      });
+
+      document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const emailVal = document.getElementById("loginEmailInput")?.value.trim() || "";
+        const passVal = document.getElementById("loginPasswordInput")?.value || "";
+        if (!emailVal || !passVal) {
+          showFeedback("يرجى إدخال البريد الإلكتروني وكلمة المرور.", "error");
+          return;
+        }
+
+        if (firebaseAuthInstance && !String(FIREBASE_CONFIG.apiKey).startsWith("YOUR_")) {
+          try {
+            const cred = await firebaseAuthInstance.signInWithEmailAndPassword(emailVal, passVal);
+            setAuthenticatedSession(cred.user?.email || emailVal);
+            showFeedback(`مرحباً بك (${cred.user?.email || emailVal})، تم تسجيل الدخول عبر Firebase.`, "success");
+            return;
+          } catch (authErr) {
+            showFeedback("تعذر تسجيل الدخول عبر Firebase: تحقق من بيانات الحساب أو إعدادات المصادقة.", "error");
+            return;
+          }
+        }
+
+        setAuthenticatedSession(emailVal);
+        showFeedback(`تم تسجيل الدخول بنجاح (${emailVal}).`, "success");
+      });
+
+      document.getElementById("logoutSessionBtn")?.addEventListener("click", async () => {
+        if (firebaseAuthInstance && !String(FIREBASE_CONFIG.apiKey).startsWith("YOUR_")) {
+          try {
+            await firebaseAuthInstance.signOut();
+          } catch (err) {
+            console.warn(err);
+          }
+        }
+        appState.isAuthenticated = false;
+        appState.currentUserEmail = "";
+        document.getElementById("loginPasswordInput").value = "";
+        document.getElementById("authGateOverlay")?.classList.remove("hidden");
       });
 
       document.querySelectorAll(".main-tab-btn").forEach((btn) => {
@@ -3348,6 +3537,7 @@
           if (mov) {
             mov.time = normalize24HourTime(timeInp.value, "08:00");
             timeInp.value = mov.time;
+            persistStateToCloudIfConnected();
             if (appState.activeWhatsappMovementId === mov.id) updateWhatsappPreviewForMovement(mov.id);
           }
           return;
@@ -3358,6 +3548,7 @@
           const mov = appState.movements.find((m) => m.id === permitInp.dataset.movPermit);
           if (mov) {
             mov.permitNumber = permitInp.value.trim();
+            persistStateToCloudIfConnected();
             if (appState.activeWhatsappMovementId === mov.id) updateWhatsappPreviewForMovement(mov.id);
           }
           return;
@@ -3368,6 +3559,7 @@
           const mov = appState.movements.find((m) => m.id === driverInp.dataset.movDriver);
           if (mov) {
             mov.driverName = driverInp.value.trim();
+            persistStateToCloudIfConnected();
             renderMovementTab();
           }
           return;
@@ -3378,6 +3570,7 @@
           const mov = appState.movements.find((m) => m.id === plateInp.dataset.movPlate);
           if (mov) {
             mov.plateNumber = plateInp.value.trim();
+            persistStateToCloudIfConnected();
             if (appState.activeWhatsappMovementId === mov.id) updateWhatsappPreviewForMovement(mov.id);
           }
           return;
@@ -3390,6 +3583,7 @@
           const mov = appState.movements.find((m) => m.id === phoneInp.dataset.movPhone);
           if (mov) {
             mov.driverPhone = digitsOnly;
+            persistStateToCloudIfConnected();
             if (appState.activeWhatsappMovementId === mov.id) updateWhatsappPreviewForMovement(mov.id);
           }
         }
@@ -3419,6 +3613,7 @@
             if (plateEl) mov.plateNumber = plateEl.value.trim();
             if (phoneEl) mov.driverPhone = phoneEl.value.trim();
           }
+          persistStateToCloudIfConnected();
           updateWhatsappPreviewForMovement(movId);
           return;
         }
@@ -3428,6 +3623,7 @@
           const id = delBtn.dataset.deleteMovement;
           appState.movements = appState.movements.filter((m) => m.id !== id);
           appState.selectedMovementIds = appState.selectedMovementIds.filter((x) => x !== id);
+          persistStateToCloudIfConnected();
           renderMovementTab();
         }
       });
@@ -3453,32 +3649,6 @@
         }
         const url = `https://wa.me/?text=${encodeURIComponent(content)}`;
         window.open(url, "_blank", "noopener,noreferrer");
-      });
-      document.getElementById("showAllMovementsBtn")?.addEventListener("click", () => {
-        appState.movementDateFilter = "";
-        const df = document.getElementById("movementDateFilter");
-        if (df) df.value = "";
-        renderMovementTab();
-      });
-
-      document.getElementById("movementTableBody")?.addEventListener("click", (e) => {
-        const assignBtn = e.target.closest("[data-assign-driver]");
-        if (assignBtn) {
-          const mov = appState.movements.find((m) => m.id === assignBtn.dataset.assignDriver);
-          if (mov) {
-            mov.driverName = mov.driverName ? "" : "سائق معتمد";
-            renderMovementTab();
-          }
-          return;
-        }
-        const editBtn = e.target.closest("[data-open-op-edit]");
-        if (editBtn) {
-          const op = appState.operations.find((o) => o.id === editBtn.dataset.openOpEdit);
-          if (op) {
-            switchMainTab("dispatch");
-            setDispatchMode("edit", op);
-          }
-        }
       });
 
       document.getElementById("bookingsCompanyFilter")?.addEventListener("change", (e) => {
@@ -3513,6 +3683,7 @@
           );
           rebuildJournalFromState();
           syncAllAgentFilterDropdowns();
+          persistStateToCloudIfConnected();
           renderBookingsTab();
           renderAccountsTab();
           showFeedback(`تم اعتماد تسعير التشغيلة #${op.operationNumber} (الربح: ${formatMoney(saleVal - costVal)} ر.س).`, "success");
@@ -3579,6 +3750,7 @@
           const entry = appState.accountEntries.find((x) => x.id === postBtn.dataset.postAcc);
           if (entry) {
             entry.posted = !entry.posted;
+            persistStateToCloudIfConnected();
             renderAccountsTab();
           }
           return;
@@ -3589,6 +3761,7 @@
           if (entry) {
             entry.confirmed = !entry.confirmed;
             if (entry.confirmed) entry.posted = true;
+            persistStateToCloudIfConnected();
             renderAccountsTab();
           }
         }
@@ -3605,6 +3778,7 @@
           entry.details = document.getElementById("editAccountDetailsInput").value.trim();
           entry.debit = Number(document.getElementById("editAccountDebitInput").value) || 0;
           entry.credit = Number(document.getElementById("editAccountCreditInput").value) || 0;
+          persistStateToCloudIfConnected();
           renderAccountsTab();
           showFeedback("تم تحديث سجل الحساب بنجاح.", "success");
         }
@@ -3662,6 +3836,7 @@
           confirmed: true
         });
 
+        persistStateToCloudIfConnected();
         renderAccountsTab();
         document.getElementById("voucherModal")?.classList.add("hidden");
         printVoucherById(newVoucher.id);
@@ -3760,6 +3935,7 @@
         const targetId = delBtn.dataset.deleteNusuk;
         appState.nusukRecords = appState.nusukRecords.filter((r) => r.id !== targetId);
         appState.accountEntries = appState.accountEntries.filter((a) => a.operationId !== targetId);
+        persistStateToCloudIfConnected();
         renderNusukTab();
       });
 
